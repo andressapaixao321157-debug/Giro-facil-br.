@@ -1459,7 +1459,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
     $("storeFields").classList.toggle("hidden",!store);
     $("paymentListingWrap").classList.toggle("hidden",!(boost||single));
     const custom=boost && $("boostPlan").value==="boost_custom";
-    $("adminBoostNotice").classList.toggle("hidden",!(boost && document.body.dataset.isAdmin==="true"));\n    const singleNotice=$("singlePaymentNotice");if(singleNotice)singleNotice.classList.toggle("hidden",!single);
+    $("adminBoostNotice").classList.toggle("hidden",!(boost && document.body.dataset.isAdmin==="true"));
+    const singleNotice=$("singlePaymentNotice");if(singleNotice)singleNotice.classList.toggle("hidden",!single);
     $("customAmountField").classList.toggle("hidden",!custom);
     $("customDaysField").classList.toggle("hidden",!custom);
   }
@@ -1472,8 +1473,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
     (data||[]).forEach(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=item.titulo+" ("+item.status+")";select.appendChild(option);});
     if(selected)select.value=selected;
   }
-  function syncBillingOptions(){const recurring=$("paymentKind").value==="store";const select=$("billingType");select.innerHTML=recurring?'<option value="CREDIT_CARD">Cartão de crédito — cobrança mensal recorrente</option>':'<option value="PIX">PIX — pagamento único</option>';select.value=recurring?"CREDIT_CARD":"PIX";$("billingHint").textContent=recurring?"Planos mensais exclusivos para lojistas, com cobrança recorrente no checkout seguro do Asaas.":"O turbinamento é pago por PIX no checkout seguro do Asaas.";}
-  $("paymentKind").onchange=()=>{updatePaymentFields();syncBillingOptions();if($("paymentKind").value==="boost")loadOwnListings();};
+  function syncBillingOptions(){const recurring=$("paymentKind").value==="store";const select=$("billingType");select.innerHTML=recurring?'<option value="CREDIT_CARD">Cartão de crédito — cobrança mensal recorrente</option>':'<option value="PIX">PIX — pagamento único</option>';select.value=recurring?"CREDIT_CARD":"PIX";$("billingHint").textContent=recurring?"Planos mensais exclusivos para lojistas, com cobrança recorrente no checkout seguro do Asaas.":$("paymentKind").value==="single"?"A taxa de publicação é paga por PIX no checkout seguro do Asaas.":"O turbinamento é pago por PIX no checkout seguro do Asaas.";}
+  $("paymentKind").onchange=()=>{updatePaymentFields();syncBillingOptions();if(["boost","single"].includes($("paymentKind").value))loadOwnListings();};
   $("boostPlan").onchange=()=>{updatePaymentFields();updateBoostBudgetPreview();};
   function updateBoostBudgetPreview(){const amount=Number($("customBoostAmount").value||0),days=Math.max(1,Math.min(30,Number($("customBoostDays").value)||1)),mode=$("customBoostMode").value,total=mode==="daily"?amount*days:amount,daily=total/days;$("boostBudgetPreview").textContent="Total: "+total.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})+" · Média por dia: "+daily.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});}
   ["customBoostAmount","customBoostDays","customBoostMode"].forEach(id=>$(id).addEventListener("input",updateBoostBudgetPreview));
@@ -1483,6 +1484,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
   $("myListingsOpen").onclick=async()=>{if(!currentUser){openAuth();return;}$("myListingsPanel").classList.remove("hidden");await loadMyListings();$("myListingsPanel").scrollIntoView({behavior:"smooth",block:"start"});};
   $("myListingsRefresh").onclick=loadMyListings;
   document.querySelectorAll("[data-owner-filter]").forEach(button=>button.addEventListener("click",()=>{ownerListingFilter=button.dataset.ownerFilter;document.querySelectorAll("[data-owner-filter]").forEach(b=>b.classList.toggle("active",b===button));loadMyListings();}));
+  $("myListingsList").addEventListener("click",async(ev)=>{const btn=ev.target.closest("[data-pay-publication]");if(!btn)return;pendingListingId=btn.dataset.payPublication;$("paymentKind").value="single";syncBillingOptions();updatePaymentFields();await loadOwnListings();$("paymentListingId").value=pendingListingId;$("paymentPanel").classList.remove("hidden");$("paymentPanel").scrollIntoView({behavior:"smooth",block:"start"});});
   async function loadMyListings(){
     if(!db||!currentUser){status("myListingsStatus","Entre na sua conta para consultar seus classificados.","err");return;}
     $("myListingsRefresh").disabled=true;
@@ -1513,8 +1515,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
         const updated=formatListingDate(item.updated_at);
         const soldAction=item.status==="ativo"?'<button type="button" data-mark-sold="'+escapeHtml(item.id)+'">Marcar como vendido</button>':"";
         const editAction=["ativo","pendente"].includes(item.status)?'<button type="button" class="secondary" data-edit-listing="'+escapeHtml(item.id)+'">Editar</button>':"";
+        const payPublicationAction=item.status==="pendente" && item.pagamento_status!=="pago"?'<button type="button" data-pay-publication="'+escapeHtml(item.id)+'">Pagar publicação — R$ 10</button>':"";
         const boostAction=item.status==="ativo"?'<button type="button" class="secondary" data-boost-listing="'+escapeHtml(item.id)+'">Turbinar</button>':"";
-        return '<article class="owner-listing" data-owner-listing="'+escapeHtml(item.id)+'">'+image+'<div><h3>'+escapeHtml(item.titulo)+'</h3><div class="owner-listing-meta">'+escapeHtml(item.categoria)+' · '+Number(item.preco||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})+'<br><span class="owner-status '+escapeHtml(item.status)+'">'+escapeHtml(item.status)+'</span><br>Publicado: '+escapeHtml(published)+'<br>Última atualização: '+escapeHtml(updated)+'</div><div class="owner-listing-stats"><span>👁 '+stats.view+' visualizações</span><span>↗ '+stats.click+' cliques</span><span>✉ '+stats.contact+' contatos</span></div><div class="owner-listing-actions">'+editAction+soldAction+boostAction+'<button type="button" class="secondary" data-delete-listing="'+escapeHtml(item.id)+'">Excluir</button></div></div></article>';
+        return '<article class="owner-listing" data-owner-listing="'+escapeHtml(item.id)+'">'+image+'<div><h3>'+escapeHtml(item.titulo)+'</h3><div class="owner-listing-meta">'+escapeHtml(item.categoria)+' · '+Number(item.preco||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})+'<br><span class="owner-status '+escapeHtml(item.status)+'">'+escapeHtml(item.status)+'</span><br>Publicado: '+escapeHtml(published)+'<br>Última atualização: '+escapeHtml(updated)+'</div><div class="owner-listing-stats"><span>👁 '+stats.view+' visualizações</span><span>↗ '+stats.click+' cliques</span><span>✉ '+stats.contact+' contatos</span></div><div class="owner-listing-actions">'+editAction+payPublicationAction+soldAction+boostAction+'<button type="button" class="secondary" data-delete-listing="'+escapeHtml(item.id)+'">Excluir</button></div></div></article>';
       }).join(""):'<div class="panel"><p class="hint">Nenhum classificado nesta categoria.</p></div>';
       status("myListingsStatus","Seus classificados foram atualizados. As métricas são contadas por visitante único em cada anúncio.","ok");
     }catch(error){status("myListingsStatus","Não foi possível carregar seus classificados: "+(error.message||"erro inesperado"),"err");}
@@ -2816,7 +2819,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
     if(!db||!currentUser){status("paymentStatus","Entre na sua conta para continuar.","err");return;}
     const kind=$("paymentKind").value, billingType=$("billingType").value;
     const listingId=$("paymentListingId").value.trim()||pendingListingId;
-    if(kind==="boost"&&!listingId){status("paymentStatus","Selecione o anúncio que deseja turbinar.","err");return;}if(kind==="boost"&&$("boostPlan").value==="boost_custom"){const amount=Number($("customBoostAmount").value),days=Number($("customBoostDays").value),mode=$("customBoostMode").value,total=mode==="daily"?amount*days:amount;if(!Number.isFinite(amount)||amount<10||amount>5000||total>5000){status("paymentStatus","Informe pelo menos R$ 10 e limite o orçamento total a R$ 5.000.","err");return;}if(!Number.isInteger(days)||days<1||days>30){status("paymentStatus","Informe uma duração entre 1 e 30 dias.","err");return;}}
+    if((kind==="boost"||kind==="single")&&!listingId){status("paymentStatus",kind==="single"?"Selecione o anúncio cuja publicação deseja pagar.":"Selecione o anúncio que deseja turbinar.","err");return;}if(kind==="boost"&&$("boostPlan").value==="boost_custom"){const amount=Number($("customBoostAmount").value),days=Number($("customBoostDays").value),mode=$("customBoostMode").value,total=mode==="daily"?amount*days:amount;if(!Number.isFinite(amount)||amount<10||amount>5000||total>5000){status("paymentStatus","Informe pelo menos R$ 10 e limite o orçamento total a R$ 5.000.","err");return;}if(!Number.isInteger(days)||days<1||days>30){status("paymentStatus","Informe uma duração entre 1 e 30 dias.","err");return;}}
     if(kind==="store"&&$("storeName").value.trim().length<2){status("paymentStatus","Informe o nome da loja.","err");return;}
     $("payBtn").disabled=true;$("paymentResult").innerHTML="";
     try{

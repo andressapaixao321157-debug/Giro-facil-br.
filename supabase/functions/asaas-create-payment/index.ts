@@ -125,8 +125,11 @@ Deno.serve(async (req) => {
         if (existingFounderPlan) return json({ error: "Você já possui uma assinatura ou checkout do plano fundador." }, 409);
       }
     }
+    const { data: currentProfile, error: currentProfileError } = await admin.from("perfis").select("papel").eq("id", user.id).maybeSingle();
+    if (currentProfileError) throw new Error("Não foi possível verificar o perfil administrativo.");
+    const isAdmin = currentProfile?.papel === "admin";
     let founderPlanForBoost: { id: string; founder_turbo_claimed_at: string | null } | null = null;
-    const freeFounderBoost = kind === "boost" && planCode === "founder_7d";
+    const freeFounderBoost = kind === "boost" && planCode === "founder_7d" && !isAdmin;
     if (freeFounderBoost) {
       durationDays = 7; amount = 0;
       const { data: founderPlan, error: founderPlanError } = await admin.from("store_plans")
@@ -137,9 +140,6 @@ Deno.serve(async (req) => {
       if (founderPlan.founder_turbo_claimed_at) return json({ error: "Seu benefício de turbo de 7 dias já foi utilizado." }, 409);
       founderPlanForBoost = founderPlan;
     }
-    const { data: currentProfile, error: currentProfileError } = await admin.from("perfis").select("papel").eq("id", user.id).maybeSingle();
-    if (currentProfileError) throw new Error("Não foi possível verificar o perfil administrativo.");
-    const isAdmin = currentProfile?.papel === "admin";
     const freeAdminBoost = kind === "boost" && isAdmin;
     if (!Number.isFinite(amount) || (amount <= 0 && !freeAdminBoost && !freeFounderBoost)) return json({ error: "Preço inválido." }, 400);
     if (freeAdminBoost) amount = 0;

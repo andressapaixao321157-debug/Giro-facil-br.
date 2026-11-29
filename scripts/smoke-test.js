@@ -123,8 +123,9 @@ check("Painel administrativo consulta backend e modera anúncios",
   html.includes('db.functions.invoke("admin-dashboard"') &&
   admin.includes('body?.action === "moderate_listing"') &&
   admin.includes('nextStatus === "ativo"') &&
-  admin.includes('candidate.pagamento_status === "pago"') &&
-  admin.includes('owner?.plano_status === "ativo"'));
+  admin.includes('Publicação básica gratuita') &&
+  !admin.includes('candidate.pagamento_status === "pago"') &&
+  !admin.includes('owner?.plano_status === "ativo"'));
 check("Planos e pagamentos têm botão e painel separados",
   html.includes('$("plansOpen").onclick=') &&
   html.includes('$("paymentPanel").classList.remove("hidden")'));

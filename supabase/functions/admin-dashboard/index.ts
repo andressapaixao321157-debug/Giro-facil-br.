@@ -286,14 +286,8 @@ Deno.serve(async (req) => {
       if (nextStatus === "ativo") {
         const { data: owner, error: ownerError } = await admin.from("perfis").select("plano_status").eq("id", candidate.usuario_id).maybeSingle();
         if (ownerError) throw ownerError;
-        // O administrador pode aprovar gratuitamente os próprios anúncios.
-        // Anúncios de outros usuários continuam sujeitos à confirmação de pagamento/plano.
-        const adminOwnListing = isAdmin && candidate.usuario_id === userId;
-        const paidIndividually = candidate.pagamento_status === "pago";
-        const coveredByPlan = candidate.pagamento_status === "plano" && owner?.plano_status === "ativo";
-        if (!adminOwnListing && !paidIndividually && !coveredByPlan) {
-          return reply({ error: "Não é possível aprovar: o pagamento do anúncio ainda não foi confirmado." }, 409);
-        }
+        // Publicação básica gratuita: não exigir pagamento ou assinatura para aprovar.
+        // Pagamento é exigido somente pela contratação opcional de destaque/turbinamento.
       }
       const { data: listing, error: moderationError } = await admin.from("anuncios").update({ status: nextStatus })
         .eq("id", listingId).eq("status", "pendente").select("id,status").maybeSingle();
@@ -325,11 +319,9 @@ Deno.serve(async (req) => {
     if (listingOwnersError) throw listingOwnersError;
     const ownerPlanStatus = new Map((listingOwners || []).map((row: any) => [row.id, row.plano_status]));
     const adminListings = (latestAds.data || []).map((row: any) => {
-      const adminOwnListing = isAdmin && row.usuario_id === userId;
-      const paidIndividually = row.pagamento_status === "pago";
-      const coveredByPlan = row.pagamento_status === "plano" && ownerPlanStatus.get(row.usuario_id) === "ativo";
-      const canApprove = adminOwnListing || paidIndividually || coveredByPlan;
-      return { ...row, canApprove, moderationBlockReason: canApprove ? null : "Aguardando confirmação do pagamento ou de plano ativo." };
+      // A publicação básica é gratuita para todos. Pagamento é opcional e serve apenas para destaque/turbinamento.
+      const canApprove = true;
+      return { ...row, canApprove, moderationBlockReason: null };
     });
     const [founderTotal, founderPending, founderApproved, founderRejected] = await Promise.all([
       admin.from("partner_applications").select("id", { count: "exact", head: true }).eq("founder_campaign_code", "fundadores-500"),

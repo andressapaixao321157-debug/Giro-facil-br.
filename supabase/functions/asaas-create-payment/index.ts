@@ -213,6 +213,22 @@ Deno.serve(async (req) => {
         .eq("status", "FAILED").not("asaas_payment_id", "is", null)
         .order("created_at", { ascending: false }).limit(1).maybeSingle();
       if (previousOrder?.asaas_payment_id && Number(previousOrder.amount) === Number(amount)) {
+        // Diagnóstico seguro: confirma quais chaves Pix a MESMA chave de API do servidor enxerga.
+        // Não registra nem retorna valores das chaves.
+        const pixKeysResponse = await fetch(`${apiUrl}/pix/addressKeys?offset=0&limit=100`, {
+          method: "GET",
+          headers: { ...headers, Accept: "application/json", "User-Agent": "GiroFacilBR/1.0" },
+        });
+        const pixKeys = await pixKeysResponse.json().catch(() => ({}));
+        if (!pixKeysResponse.ok) {
+          const keyError = pixKeys.errors?.[0]?.description || pixKeys.message || "Não foi possível consultar as chaves Pix da conta autenticada pela API.";
+          throw new Error(`A tela do Asaas mostra chaves cadastradas, mas a API do Giro Fácil não conseguiu consultá-las. HTTP ${pixKeysResponse.status}: ${String(keyError).slice(0,180)}. Isso pode indicar chave de API de outra conta/ambiente. Nenhuma nova cobrança foi criada.`);
+        }
+        const activePixKeys = (pixKeys.data || []).filter((key: any) => key.status === "ACTIVE").length;
+        if (activePixKeys === 0) {
+          const visibleStatuses = [...new Set((pixKeys.data || []).map((key: any) => key.status).filter(Boolean))].join(", ") || "nenhuma chave";
+          throw new Error(`A API do Giro Fácil acessou a conta Asaas, mas não encontrou chave Pix ativa (status encontrados: ${visibleStatuses}). Confira se a chave aleatória da tela está com status ACTIVE e se a chave de API pertence a essa mesma conta. Nenhuma nova cobrança foi criada.`);
+        }
         const recoveredResponse = await fetch(`${apiUrl}/payments/${encodeURIComponent(previousOrder.asaas_payment_id)}/pixQrCode`, {
           method: "GET",
           headers: { ...headers, Accept: "application/json", "User-Agent": "GiroFacilBR/1.0" },

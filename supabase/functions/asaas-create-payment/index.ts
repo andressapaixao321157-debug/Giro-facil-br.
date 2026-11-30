@@ -57,14 +57,14 @@ Deno.serve(async (req) => {
       if (fallback) return fallback;
       throw new Error("Chave Supabase SUPABASE_SECRET_KEYS não disponível no ambiente.");
     })();
-    const apiKey = Deno.env.get("ASAAS_API_KEY");
+    const apiKey = (Deno.env.get("ASAAS_API_KEY") || "").trim();
+    if (!apiKey) return json({ error: "Integração Asaas ainda não configurada no servidor. Configure ASAAS_API_KEY nos secrets do Supabase." }, 503);
     const keyEnvironment = apiKey.startsWith("$aact_hmlg_") ? "sandbox" : apiKey.startsWith("$aact_prod_") ? "production" : "legacy";
     const apiUrl = keyEnvironment === "sandbox"
       ? "https://api-sandbox.asaas.com/v3"
       : keyEnvironment === "production"
         ? "https://api.asaas.com/v3"
         : (Deno.env.get("ASAAS_API_URL") || "https://api.asaas.com/v3").replace(/\/$/, "");
-    if (!apiKey) return json({ error: "Integração Asaas ainda não configurada no servidor." }, 503);
     const headers = { "Content-Type": "application/json", access_token: apiKey };
 
     const auth = req.headers.get("Authorization");

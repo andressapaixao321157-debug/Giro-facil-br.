@@ -125,7 +125,7 @@ Deno.serve(async (req) => {
         if (existingFounderPlan) return json({ error: "Você já possui uma assinatura ou checkout do plano fundador." }, 409);
       }
     }
-    const { data: currentProfile, error: currentProfileError } = await admin.from("perfis").select("papel").eq("id", user.id).maybeSingle();
+    const { data: currentProfile, error: currentProfileError } = await admin.from("perfis").select("papel,nome,asaas_customer_id").eq("id", user.id).maybeSingle();
     if (currentProfileError) throw new Error("Não foi possível verificar o perfil administrativo.");
     const isAdmin = currentProfile?.papel === "admin";
     let founderPlanForBoost: { id: string; founder_turbo_claimed_at: string | null } | null = null;
@@ -205,12 +205,106 @@ Deno.serve(async (req) => {
     }).select("id").single();
     if (orderError || !order) throw new Error("Não foi possível registrar o pedido de pagamento.");
 
+
     const itemName = kind === "boost" ? "Turbinamento Giro Fácil BR"
       : planCode === "loja_fundador" ? "Plano Parceiro Fundador Giro Fácil BR"
       : `Plano de loja Giro Fácil BR - ${storeName}`;
     const itemDescription = kind === "boost" ? `Destaque ${planCode} por ${durationDays} dia(s), orçamento total R$ ${amount.toFixed(2)}`
       : planCode === "loja_fundador" ? "Assinatura mensal de Parceiro Fundador por R$ 39,00"
       : `Assinatura mensal da loja ${storeName} (${planCode})`;
+
+    // PIX direto no Giro Fácil: ativa somente quando o pagador fornece CPF/CNPJ verdadeiro.
+    // Sem esse dado, mantém o checkout hospedado atual para não quebrar clientes existentes.
+    if (kind === "boost" && billingType === "PIX" && !freeFounderBoost) {
+      const cpfCnpj = String(body.cpfCnpj || "").replace(/\\D/g, "");
+      const customerName = String(body.customerName || currentProfile?.nome || "").trim();
+      if ((cpfCnpj && customerName.length >= 2) || currentProfile?.asaas_customer_id) {
+        let customerId = currentProfile?.asaas_customer_id || null;
+        if (!customerId) {
+          const customerResponse = await fetch(`${apiUrl}/customers`, {
+            method: "POST", headers,
+            body: JSON.stringify({
+              name: customerName, cpfCnpj,
+              email: user.email || undefined,
+              mobilePhone: currentProfile?.telefone || undefined,
+              externalReference: user.id,
+              notificationDisabled: true,
+            }),
+          });
+          const customer = await customerResponse.json();
+          if (!customerResponse.ok || !customer.id) {
+            await admin.from("payment_orders").update({ status: "FAILED" }).eq("id", order.id);
+            const reason = customer.errors?.[0]?.description || customer.message || "Não foi possível validar o cadastro do pagador no Asaas.";
+            throw new Error(reason);
+          }
+          customerId = customer.id;
+          await admin.from("perfis").update({ asaas_customer_id: customerId }).eq("id", user.id);
+        }
+        const paymentResponse = await fetch(`${apiUrl}/lean/payments`, {
+          method: "POST", headers,
+          body: JSON.stringify({
+            customer: customerId, billingType: "PIX", value: amount,
+            dueDate: datePlusDays(1), description: itemDescription,
+            externalReference: order.id,
+          }),
+        });
+        const payment = await paymentResponse.json();
+        if (!paymentResponse.ok || !payment.id) {
+          await admin.from("payment_orders").update({ status: "FAILED" }).eq("id", order.id);
+          const reason = payment.errors?.[0]?.description || payment.message || "O Asaas não conseguiu criar a cobrança PIX.";
+          throw new Error(reason);
+        }
+        const qrResponse = await fetch(`${apiUrl}/payments/${payment.id}/pixQrCode`, { headers });
+        const qr = await qrResponse.json();
+        if (!qrResponse.ok || !qr.payload || !qr.encodedImage) {
+          await admin.from("payment_orders").update({ status: "FAILED", asaas_payment_id: payment.id }).eq("id", order.id);
+          throw new Error("A cobrança foi criada, mas o Asaas não retornou o QR Code PIX. Não gere outra cobrança; consulte o pedido.");
+        }
+        const { error: savedPaymentError } = await admin.from("payment_orders").update({
+          asaas_customer_id: customerId, asaas_payment_id: payment.id,
+          payment_url: payment.invoiceUrl || null, pix_copy_paste: qr.payload,
+          pix_encoded_image: qr.encodedImage, status: "AWAITING_PAYMENT",
+          updated_at: new Date().toISOString(),
+        }).eq("id", order.id);
+        if (savedPaymentError) throw new Error("PIX criado, mas não foi possível salvar os dados do pagamento.");
+        const { error: boostInsertError } = await admin.from("ad_boosts").insert({
+          order_id: order.id, user_id: user.id, listing_id: listingId, plan_code: planCode,
+          duration_days: durationDays, amount,
+          reach_multiplier: reachMultiplierForDailyBudget(dailyBudget || amount / Math.max(1, durationDays), durationDays),
+          status: "awaiting_payment",
+        });
+        if (boostInsertError) throw new Error("PIX criado, mas não foi possível registrar o turbinamento.");
+        // Acrescenta eventos de pagamento ao webhook existente sem remover eventos já configurados.
+        try {
+          const webhookUrl = `${supabaseUrl}/functions/v1/asaas-webhook`;
+          const listResponse = await fetch(`${apiUrl}/webhooks`, { headers });
+          if (listResponse.ok) {
+            const list = await listResponse.json();
+            const current = (list.data || []).find((item: any) => item.url === webhookUrl);
+            if (current?.id) {
+              const events = [...new Set([...(current.events || []),
+                "PAYMENT_CREATED", "PAYMENT_CONFIRMED", "PAYMENT_RECEIVED",
+                "PAYMENT_OVERDUE", "PAYMENT_REFUNDED", "PAYMENT_PARTIALLY_REFUNDED"
+              ])];
+              await fetch(`${apiUrl}/webhooks/${current.id}`, {
+                method: "PUT", headers, body: JSON.stringify({ events }),
+              });
+            }
+          }
+        } catch (webhookError) {
+          console.error("Could not ensure Asaas payment webhook events", webhookError);
+        }
+        return json({
+          orderId: order.id, paymentId: payment.id, kind, billingType: "PIX",
+          amount, status: "AWAITING_PAYMENT", paymentUrl: payment.invoiceUrl || null,
+          pixCopyPaste: qr.payload, pixEncodedImage: qr.encodedImage,
+          pixExpirationDate: qr.expirationDate || null,
+          message: "PIX gerado. A ativação será automática após confirmação do Asaas.",
+        });
+      }
+    }
+
+
 
     const checkoutPayload: Record<string, unknown> = {
       billingTypes: [billingType],

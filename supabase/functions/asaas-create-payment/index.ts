@@ -216,7 +216,7 @@ Deno.serve(async (req) => {
     // PIX direto no Giro Fácil: ativa somente quando o pagador fornece CPF/CNPJ verdadeiro.
     // Sem esse dado, mantém o checkout hospedado atual para não quebrar clientes existentes.
     if (kind === "boost" && billingType === "PIX" && !freeFounderBoost) {
-      const cpfCnpj = String(body.cpfCnpj || "").replace(/\\D/g, "");
+      const cpfCnpj = String(body.cpfCnpj || "").replace(/\D/g, "");
       const customerName = String(body.customerName || currentProfile?.nome || "").trim();
       if ((cpfCnpj && customerName.length >= 2) || currentProfile?.asaas_customer_id) {
         let customerId = currentProfile?.asaas_customer_id || null;

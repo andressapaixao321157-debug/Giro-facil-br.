@@ -133,7 +133,7 @@ check("Backend concede turbinamento gratuito somente a administradores", payment
 check("Interface informa e confirma turbinamento gratuito do administrador", html.includes('id="adminBoostNotice"') && html.includes('data.freeForAdmin?') && html.includes('document.body.dataset.isAdmin==="true"'));
 check("Pagamento usa checkout hospedado Asaas sem CPF no cadastro Giro Fácil",
   html.includes('db.functions.invoke("asaas-create-payment"') &&
-  html.includes('O Giro Fácil não pede CPF') &&
+  html.includes('O CPF verdadeiro do pagador é solicitado somente quando necessário para o cadastro seguro no Asaas.') &&
   payment.includes('/checkouts') &&
   payment.includes('asaas_checkout_id') &&
   payment.includes('billingType !== "CREDIT_CARD"') &&

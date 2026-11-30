@@ -434,6 +434,13 @@ check("Migração habilita somente conversas e mensagens na publicação Realtim
   fs.existsSync("supabase/migrations/20261122155404_enable_chat_realtime_publication.sql") &&
   fs.readFileSync("supabase/migrations/20261122155404_enable_chat_realtime_publication.sql","utf8").includes("alter publication supabase_realtime add table public.mensagens") &&
   fs.readFileSync("supabase/migrations/20261122155404_enable_chat_realtime_publication.sql","utf8").includes("alter publication supabase_realtime add table public.conversas"));
+check("Checkout sem chave Asaas retorna erro 503 antes de detectar o ambiente",
+  (() => {
+    const key = payment.indexOf('const apiKey = (Deno.env.get("ASAAS_API_KEY") || "").trim();');
+    const missing = payment.indexOf('if (!apiKey) return json(');
+    const detect = payment.indexOf("const keyEnvironment = apiKey.startsWith");
+    return key >= 0 && missing > key && detect > missing;
+  })());
 check("Asaas cria checkout com autenticação e tipo de pedido válidos",
   fs.readFileSync("supabase/functions/asaas-create-payment/index.ts", "utf8").includes('const headers = { "Content-Type": "application/json", access_token: apiKey };') &&
   fs.readFileSync("supabase/functions/asaas-create-payment/index.ts", "utf8").includes("kind, billing_type: billingType") &&

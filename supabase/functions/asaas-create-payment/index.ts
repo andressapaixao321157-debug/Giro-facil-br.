@@ -203,6 +203,53 @@ Deno.serve(async (req) => {
       return json({ orderId: freeOrder.id, kind: "boost", amount: 0, status: "ACTIVE", freeForFounder: true, startsAt: starts.toISOString(), endsAt: ends.toISOString(), durationDays: 7 });
     }
 
+    // Recupera cobrança PIX já criada quando a tentativa anterior falhou somente ao buscar o QR Code.
+    // Isso evita criar uma segunda cobrança para o mesmo anúncio/valor.
+    if (kind === "boost" && billingType === "PIX" && !freeFounderBoost) {
+      const { data: previousOrder } = await admin.from("payment_orders")
+        .select("id,asaas_payment_id,amount,status")
+        .eq("user_id", user.id).eq("listing_id", listingId)
+        .eq("kind", "boost").eq("billing_type", "PIX")
+        .eq("status", "FAILED").not("asaas_payment_id", "is", null)
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (previousOrder?.asaas_payment_id && Number(previousOrder.amount) === Number(amount)) {
+        const recoveredResponse = await fetch(`${apiUrl}/payments/${encodeURIComponent(previousOrder.asaas_payment_id)}/pixQrCode`, {
+          method: "GET",
+          headers: { ...headers, Accept: "application/json", "User-Agent": "GiroFacilBR/1.0" },
+        });
+        const recovered = await recoveredResponse.json().catch(() => ({}));
+        if (recoveredResponse.ok && recovered.payload && recovered.encodedImage) {
+          const { error: recoverySaveError } = await admin.from("payment_orders").update({
+            pix_copy_paste: recovered.payload,
+            pix_encoded_image: recovered.encodedImage,
+            status: "AWAITING_PAYMENT",
+            updated_at: new Date().toISOString(),
+          }).eq("id", previousOrder.id);
+          if (recoverySaveError) throw new Error("O QR Code foi recuperado, mas não foi possível salvar no pedido existente.");
+          const { data: existingBoost } = await admin.from("ad_boosts").select("id").eq("order_id", previousOrder.id).maybeSingle();
+          if (!existingBoost) {
+            const { error: recoveredBoostError } = await admin.from("ad_boosts").insert({
+              order_id: previousOrder.id, user_id: user.id, listing_id: listingId, plan_code: planCode,
+              duration_days: durationDays, amount,
+              reach_multiplier: reachMultiplierForDailyBudget(dailyBudget || amount / Math.max(1, durationDays), durationDays),
+              status: "awaiting_payment",
+            });
+            if (recoveredBoostError) throw new Error("QR Code recuperado, mas não foi possível vincular o turbinamento.");
+          }
+          return json({
+            orderId: previousOrder.id, paymentId: previousOrder.asaas_payment_id,
+            kind, billingType: "PIX", amount, status: "AWAITING_PAYMENT",
+            pixCopyPaste: recovered.payload, pixEncodedImage: recovered.encodedImage,
+            pixExpirationDate: recovered.expirationDate || null,
+            recoveredExistingCharge: true,
+            message: "Recuperamos o PIX que já havia sido criado. Não é necessário gerar outra cobrança.",
+          });
+        }
+        const apiReason = recovered.errors?.[0]?.description || recovered.message || recovered.error || "O Asaas ainda não disponibilizou o QR Code.";
+        throw new Error(`Já existe uma cobrança Asaas para este anúncio (ID ${previousOrder.asaas_payment_id}), mas o QR Code não foi recuperado. HTTP ${recoveredResponse.status}: ${String(apiReason).slice(0, 220)}. Não gere outra cobrança.`);
+      }
+    }
+
     const { data: order, error: orderError } = await admin.from("payment_orders").insert({
       user_id: user.id, listing_id: listingId, kind, billing_type: billingType,
       amount, status: "CREATING", asaas_customer_id: null, plan_code: planCode,

@@ -224,10 +224,28 @@ Deno.serve(async (req) => {
           const keyError = pixKeys.errors?.[0]?.description || pixKeys.message || "Não foi possível consultar as chaves Pix da conta autenticada pela API.";
           throw new Error(`A tela do Asaas mostra chaves cadastradas, mas a API do Giro Fácil não conseguiu consultá-las. HTTP ${pixKeysResponse.status}: ${String(keyError).slice(0,180)}. Isso pode indicar chave de API de outra conta/ambiente. Nenhuma nova cobrança foi criada.`);
         }
-        const activePixKeys = (pixKeys.data || []).filter((key: any) => key.status === "ACTIVE").length;
-        if (activePixKeys === 0) {
-          const visibleStatuses = [...new Set((pixKeys.data || []).map((key: any) => key.status).filter(Boolean))].join(", ") || "nenhuma chave";
-          throw new Error(`A API do Giro Fácil acessou a conta Asaas, mas não encontrou chave Pix ativa (status encontrados: ${visibleStatuses}). Confira se a chave aleatória da tela está com status ACTIVE e se a chave de API pertence a essa mesma conta. Nenhuma nova cobrança foi criada.`);
+        // Asaas orienta consultar novamente chaves em AWAITING_ACTIVATION para atualizar o status.
+        const pendingKeys = (pixKeys.data || []).filter((key: any) => key.status === "AWAITING_ACTIVATION" && key.id);
+        for (const pendingKey of pendingKeys) {
+          await fetch(`${apiUrl}/pix/addressKeys/${encodeURIComponent(pendingKey.id)}`, {
+            method: "GET",
+            headers: { ...headers, Accept: "application/json", "User-Agent": "GiroFacilBR/1.0" },
+          });
+        }
+        const refreshedKeysResponse = pendingKeys.length
+          ? await fetch(`${apiUrl}/pix/addressKeys?offset=0&limit=100`, {
+              method: "GET",
+              headers: { ...headers, Accept: "application/json", "User-Agent": "GiroFacilBR/1.0" },
+            })
+          : pixKeysResponse;
+        const refreshedKeys = await refreshedKeysResponse.json().catch(() => pixKeys);
+        const activePixKeys = (refreshedKeys.data || []).filter((key: any) => key.status === "ACTIVE").length;
+        if (!refreshedKeysResponse.ok || activePixKeys === 0) {
+          const visibleStatuses = [...new Set((refreshedKeys.data || []).map((key: any) => key.status).filter(Boolean))].join(", ") || "nenhuma chave";
+          const pendingMessage = visibleStatuses.includes("AWAITING_ACTIVATION")
+            ? "A chave Pix ainda está em processamento de ativação pelo Asaas. Aguarde a atualização do status na conta; não é necessário cadastrar outra chave."
+            : `A API consultou a conta Asaas, mas ainda não encontrou chave Pix ativa (status: ${visibleStatuses}).`;
+          throw new Error(`${pendingMessage} Nenhuma nova cobrança foi criada.`);
         }
         const recoveredResponse = await fetch(`${apiUrl}/payments/${encodeURIComponent(previousOrder.asaas_payment_id)}/pixQrCode`, {
           method: "GET",

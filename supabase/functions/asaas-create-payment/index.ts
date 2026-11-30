@@ -225,6 +225,17 @@ Deno.serve(async (req) => {
       const customerName = String(body.customerName || currentProfile?.nome || "").trim();
       if ((cpfCnpj && customerName.length >= 2) || currentProfile?.asaas_customer_id) {
         let customerId = currentProfile?.asaas_customer_id || null;
+        // IDs de clientes são específicos da conta e do ambiente Asaas.
+        // Valide o ID salvo antes de reutilizá-lo; IDs antigos de Sandbox podem existir no perfil.
+        if (customerId) {
+          const customerCheck = await fetch(`${apiUrl}/customers/${encodeURIComponent(customerId)}`, { headers });
+          if (customerCheck.status === 404) {
+            customerId = null;
+          } else if (!customerCheck.ok) {
+            const checkError = await customerCheck.json().catch(() => ({}));
+            throw new Error(checkError.errors?.[0]?.description || checkError.message || "Não foi possível validar o cadastro do cliente no Asaas.");
+          }
+        }
         if (!customerId) {
           const customerResponse = await fetch(`${apiUrl}/customers`, {
             method: "POST", headers,

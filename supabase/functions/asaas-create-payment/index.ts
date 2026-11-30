@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
       throw new Error("Chave Supabase SUPABASE_SECRET_KEYS não disponível no ambiente.");
     })();
     const apiKey = Deno.env.get("ASAAS_API_KEY");
-    const apiUrl = (Deno.env.get("ASAAS_API_URL") || "https://api.asaas.com/v3").replace(/\/$/, "");
+    const apiUrl = "https://api.asaas.com/v3"; // Giro Fácil BR usa chave Asaas de PRODUÇÃO.
     if (!apiKey) return json({ error: "Integração Asaas ainda não configurada no servidor." }, 503);
     const headers = { "Content-Type": "application/json", access_token: apiKey };
 

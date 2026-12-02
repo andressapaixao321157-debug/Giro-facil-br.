@@ -2790,9 +2790,11 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
   const acqCampaign=(acqParams.get("utm_campaign")||"").slice(0,120);
   const acqSource=acqRef?"indicacao":(acqParams.has("utm_source")?"social":"organico");
   const acqSession=(()=>{let k=sessionStorage.getItem("giro_acq_session");if(!k){k=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()).slice(0,80);sessionStorage.setItem("giro_acq_session",k);}return k;})();
-  async function trackAcqEvent(eventName,listingId=null){
+  async function trackAcqEvent(eventName,listingId=null,regionState=null){
     if(!db)return;
-    try{await db.from("acquisition_events").insert({event_name:eventName,user_id:currentUser?.id||null,listing_id:listingId,source:acqSource,campaign:acqCampaign||null,referral_code:acqRef||null,session_key:acqSession});}catch(e){console.debug("Evento de aquisição não registrado",e);}
+    const selectedRegion=String(regionState||$("state")?.value||"").trim().toUpperCase();
+    const validRegion=/^[A-Z]{2}$/.test(selectedRegion)?selectedRegion:null;
+    try{await db.from("acquisition_events").insert({event_name:eventName,user_id:currentUser?.id||null,listing_id:listingId,region_state:validRegion,source:acqSource,campaign:acqCampaign||null,referral_code:acqRef||null,session_key:acqSession});}catch(e){console.debug("Evento de aquisição não registrado",e);}
   }
   function openAcquisitionForm(leadType="loja"){const panel=$("acquisitionPanel");if(!panel)return;$("acqType").value=leadType;panel.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("acqName").focus({preventScroll:true}),350);}
   $("merchantLeadTop").onclick=()=>openAcquisitionForm("loja");
@@ -2805,7 +2807,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
     if(payload.contact_name.length<2||payload.city.length<2||!payload.state||phoneDigits.length<10||phoneDigits.length>13||!payload.consent_lgpd){status("acquisitionStatus","Confira os campos obrigatórios: nome, telefone com DDD, cidade, estado e autorização de contato.","err");return;}
     if(payload.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)){status("acquisitionStatus","Confira o endereço de e-mail ou deixe o campo vazio.","err");$("acqEmail").focus();return;}
     const b=$("acqSubmit");b.disabled=true;
-    try{b.textContent="Enviando...";const {error}=await db.from("acquisition_leads").insert(payload);if(error)throw error;await trackAcqEvent("partner_lead");status("acquisitionStatus","Cadastro recebido com sucesso! Seu interesse foi registrado. Nossa equipe poderá entrar em contato para apresentar os planos e próximos passos.","ok");["acqName","acqBusiness","acqPhone","acqEmail","acqCity","acqMessage"].forEach(id=>$(id).value="");$("acqConsent").checked=false;}
+    try{b.textContent="Enviando...";const {error}=await db.from("acquisition_leads").insert(payload);if(error)throw error;await trackAcqEvent("partner_lead",null,payload.state);status("acquisitionStatus","Cadastro recebido com sucesso! Seu interesse foi registrado. Nossa equipe poderá entrar em contato para apresentar os planos e próximos passos.","ok");["acqName","acqBusiness","acqPhone","acqEmail","acqCity","acqMessage"].forEach(id=>$(id).value="");$("acqConsent").checked=false;}
     catch(e){console.error("Falha ao registrar lead de aquisição",e);const message=e?.code==="42501"?"O cadastro foi bloqueado por uma permissão do servidor. Nossa equipe precisa corrigir o acesso; tente novamente mais tarde.":e?.code==="23514"?"Confira os dados informados e tente novamente.":"Não foi possível registrar seu interesse agora. Seus dados continuam no formulário; confira sua conexão e tente novamente.";status("acquisitionStatus",message,"err");}
     finally{b.disabled=false;b.textContent="Enviar meu cadastro";}
   };
@@ -3057,7 +3059,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
     }catch(err){el.innerHTML='<option value="">Erro ao carregar cidades</option>';console.error(err);}
   }
   async function initializeLocations(){await Promise.all([fillStates("locationFilter","Brasil inteiro · Todos os Estados"),fillStates("state","Selecione o Estado")]);}
-  $("state").addEventListener("change",()=>fillMunicipalities("city",$("state").value));
+  $("state").addEventListener("change",()=>{fillMunicipalities("city",$("state").value);const selectedRegion=$("state").value;if(selectedRegion)trackAcqEvent("regional_filter",null,selectedRegion);});
   initializeLocations();
   function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
   function formatListingDate(value){if(!value)return "Data não disponível";const date=new Date(value);return Number.isNaN(date.getTime())?"Data não disponível":date.toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});}

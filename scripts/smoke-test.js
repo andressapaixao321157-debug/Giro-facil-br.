@@ -316,6 +316,12 @@ check("Configuração exige JWT para assistente e painel",
 check("Formulário nacional de captação e consentimento LGPD", hasId("acquisitionPanel") && hasId("acqConsent") && hasId("acqSubmit"));
 check("Painel administrativo mostra métricas e lista de interessados", hasId("adminAcquisitionMetrics") && hasId("adminAcquisitionLeads") && html.includes("data-acq-status"));
 check("Captação grava eventos e parâmetros de campanha/indicação", html.includes('db.from("acquisition_events").insert') && html.includes("utm_campaign") && html.includes('acqParams.get("ref")'));
+check("Tracking de aquisição registra UF somente quando explicitamente selecionada",
+  html.includes("region_state:validRegion") &&
+  html.includes('trackAcqEvent("partner_lead",null,payload.state)') &&
+  html.includes('trackAcqEvent("regional_filter",null,selectedRegion)') &&
+  html.includes('String(regionState||$("state")?.value||"").trim().toUpperCase()') &&
+  html.includes("const validRegion=/^[A-Z]{2}$/.test(selectedRegion)?selectedRegion:null;"));
 check("Tracking de anúncios usa INSERT mínimo, ignora duplicidade e pula o próprio anunciante",
   (() => {
     const start = html.indexOf("async function trackListingEvent(eventType,listingId,listingOwnerId){");

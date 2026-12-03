@@ -46,6 +46,10 @@ check("Supabase SDK é carregado localmente com fallback CDN",
 check("Build copia SDK UMD local para os assets do app",
   fs.readFileSync("package.json", "utf8").includes("dist/umd/supabase.js") &&
   fs.readFileSync(".github/workflows/android-apk.yml", "utf8").includes("npm run build"));
+check("Busca por proximidade carrega as coordenadas aproximadas dos anúncios",
+  html.includes('let q=db.from("anuncios").select("id,usuario_id,titulo,categoria,marca,modelo,ano,preco,descricao,cidade,estado,fotos,status,criado_em,created_at,updated_at,latitude,longitude")') &&
+  html.includes("if(item.latitude==null||item.longitude==null)return false;"));
+
 check("Falha de SDK é diagnosticada sem acusar configuração ausente",
   html.includes("Supabase JS SDK indisponível") &&
   html.includes("Configuração do Supabase ausente ou inválida"));

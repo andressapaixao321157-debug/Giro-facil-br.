@@ -64,7 +64,6 @@ Deno.serve(async (req) => {
         const preco = Number(item.preco);
         const cidade = String(item.cidade ?? "").trim();
         const estado = String(item.estado ?? "").trim().toUpperCase();
-        const whatsapp = String(item.whatsapp ?? "").replace(/\\D/g, "");
         const descricao = String(item.descricao ?? "").trim();
         const fotos = Array.isArray(item.fotos) ? item.fotos.map((x: unknown) => String(x).trim()).filter(Boolean) : [];
         const ano = item.ano === null || item.ano === "" || item.ano === undefined ? null : Number(item.ano);
@@ -75,7 +74,7 @@ Deno.serve(async (req) => {
         if (fotos.length < 1 || fotos.some((photo: string) => { try { return new URL(photo).protocol !== "https:"; } catch { return true; } })) {
           return reply({ error: "Linha " + (i + 1) + ": inclua pelo menos uma foto real com endereço HTTPS." }, 400);
         }
-        rows.push({ usuario_id: userId, titulo, categoria, marca, modelo, ano, preco, cidade, estado, whatsapp: whatsapp || null, descricao: descricao || null, fotos, status: "pendente", pagamento_status: "nao_pago" });
+        rows.push({ usuario_id: userId, titulo, categoria, marca, modelo, ano, preco, cidade, estado, descricao: descricao || null, fotos, status: "pendente", pagamento_status: "nao_pago" });
       }
       const { data, error } = await admin.from("anuncios").insert(rows).select("id,status");
       if (error) throw error;

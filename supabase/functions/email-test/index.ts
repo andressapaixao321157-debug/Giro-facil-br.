@@ -53,10 +53,42 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Somente o administrador pode executar o teste de e-mail." }, 403);
     }
 
+    let serviceRoleKey = "";
+    const rawSecretKeys = Deno.env.get("SUPABASE_SECRET_KEYS");
+    if (rawSecretKeys) {
+      try {
+        const parsed = JSON.parse(rawSecretKeys);
+        if (typeof parsed.default === "string") serviceRoleKey = parsed.default;
+      } catch {
+        console.error("email-test service key configuration invalid");
+        return json({ error: "Configuração segura de supressão indisponível; envio bloqueado." }, 503);
+      }
+    }
+    if (!serviceRoleKey) serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    if (!serviceRoleKey) {
+      return json({ error: "Configuração segura de supressão indisponível; envio bloqueado." }, 503);
+    }
+
+    const adminClient = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const recipient = authData.user.email.trim().toLowerCase();
+    const { data: suppression, error: suppressionError } = await adminClient
+      .from("email_suppressions")
+      .select("email,suppression_type")
+      .eq("email", recipient)
+      .maybeSingle();
+    if (suppressionError) {
+      console.error("email-test suppression lookup failed", suppressionError.message);
+      return json({ error: "Não foi possível consultar a lista de supressão; envio bloqueado." }, 503);
+    }
+    if (suppression) {
+      return json({ error: "O endereço está na lista de supressão; teste bloqueado." }, 409);
+    }
+
     const resendKey = Deno.env.get("RESEND_API_KEY");
     if (!resendKey) return json({ error: "RESEND_API_KEY não está configurada no Supabase." }, 503);
 
-    const recipient = authData.user.email;
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {

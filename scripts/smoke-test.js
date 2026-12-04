@@ -12,6 +12,8 @@ const admin = fs.existsSync(adminPath) ? fs.readFileSync(adminPath, "utf8") : ""
 const payment = fs.existsSync(paymentPath) ? fs.readFileSync(paymentPath, "utf8") : "";
 const webhookPath = "supabase/functions/asaas-webhook/index.ts";
 const webhook = fs.existsSync(webhookPath) ? fs.readFileSync(webhookPath, "utf8") : "";
+const emailTestPath = "supabase/functions/email-test/index.ts";
+const emailTest = fs.existsSync(emailTestPath) ? fs.readFileSync(emailTestPath, "utf8") : "";
 const founderMigrationPath = "supabase/migrations/20261123193000_giro_founder_500_campaign.sql";
 const founderMigration = fs.existsSync(founderMigrationPath) ? fs.readFileSync(founderMigrationPath, "utf8") : "";
 const assistantWorkflow = fs.existsSync(assistantWorkflowPath) ? fs.readFileSync(assistantWorkflowPath, "utf8") : "";
@@ -152,6 +154,19 @@ check("Chat desabilita envio quando não existe conversa",
 check("Chat reabilita envio ao selecionar conversa",
   html.includes('$("chatMessageInput").disabled=false;$("chatSend").disabled=false;'));
 
+
+check("Teste de e-mail consulta email_suppressions com service role antes do Resend",
+  emailTest.includes('Deno.env.get("SUPABASE_SECRET_KEYS")') &&
+  emailTest.includes('Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")') &&
+  emailTest.includes('.from("email_suppressions")') &&
+  emailTest.includes('.select("email,suppression_type")') &&
+  emailTest.indexOf('.from("email_suppressions")') < emailTest.indexOf('fetch("https://api.resend.com/emails"'));
+check("Falha na consulta de supressão bloqueia o teste de e-mail",
+  emailTest.includes("if (suppressionError)") &&
+  emailTest.includes('return json({ error: "Não foi possível consultar a lista de supressão; envio bloqueado." }, 503);'));
+check("Qualquer endereço suprimido bloqueia o teste de e-mail",
+  emailTest.includes("if (suppression)") &&
+  emailTest.includes('return json({ error: "O endereço está na lista de supressão; teste bloqueado." }, 409);'));
 
 check("Webhook Asaas valida token secreto antes de processar eventos",
   fs.readFileSync("supabase/functions/asaas-webhook/index.ts", "utf8").includes('receivedToken !== expectedToken'));

@@ -1111,8 +1111,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
         </div>
       </div>
       <h3>Cadastro de estoque em lote</h3>
-      <p class="hint">Cada linha precisa ter os 11 campos nesta ordem: Título;Categoria;Preço;Marca;Modelo;Ano;Cidade;UF;WhatsApp;Descrição;URL HTTPS da foto. Até 20 anúncios por lote. Use uma categoria válida do Giro Fácil e não coloque ponto e vírgula dentro dos campos. Os anúncios entram como pendentes e só são publicados após revisão e confirmação do pagamento.</p>
-      <textarea id="partnerBulkInput" rows="7" placeholder="Toyota SW4 SRX 2025;Carro;250000;Toyota;SW4 SRX;2025;Rondonópolis;MT;66999999999;Único dono;https://..."></textarea>
+      <p class="hint">Cada linha precisa ter os 10 campos nesta ordem: Título;Categoria;Preço;Marca;Modelo;Ano;Cidade;UF;Descrição;URL HTTPS da foto. Até 20 anúncios por lote. Use uma categoria válida do Giro Fácil e não coloque ponto e vírgula dentro dos campos. Os anúncios entram como pendentes e só são publicados após revisão e confirmação do pagamento.</p>
+      <textarea id="partnerBulkInput" rows="7" placeholder="Toyota SW4 SRX 2025;Carro;250000;Toyota;SW4 SRX;2025;Rondonópolis;MT;Único dono;https://..."></textarea>
       <button id="partnerBulkSubmit" type="button" style="margin-top:10px">Enviar lote para aprovação</button>
     </div>
   </section>
@@ -1188,7 +1188,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
       <div id="adminFounderList" class="founder-admin-list"><p class="hint">Carregando inscrições...</p></div>
     </section>
     <div id="adminTotals" class="form-grid"></div>
-    <h3>Estoque da conta administradora — lote</h3><p class="hint">Use somente para anúncios próprios da conta administradora, não para estoque de parceiros. Cada linha deve conter 11 campos: Título;Categoria;Preço;Marca;Modelo;Ano;Cidade;UF;WhatsApp;Descrição;URL HTTPS da foto. Até 20 por lote. Os anúncios ficam pendentes até revisão e pagamento confirmado.</p><textarea id="adminBulkInput" rows="6" placeholder="Toyota Corolla XEi;Carro;95000;Toyota;Corolla XEi;2020;Rondonópolis;MT;66999999999;Bem conservado;https://..."></textarea><button id="adminBulkSubmit" type="button" style="margin-top:8px">Cadastrar lote de anúncios</button>
+    <h3>Estoque da conta administradora — lote</h3><p class="hint">Use somente para anúncios próprios da conta administradora, não para estoque de parceiros. Cada linha deve conter 10 campos: Título;Categoria;Preço;Marca;Modelo;Ano;Cidade;UF;Descrição;URL HTTPS da foto. Até 20 por lote. Os anúncios ficam pendentes até revisão e pagamento confirmado.</p><textarea id="adminBulkInput" rows="6" placeholder="Toyota Corolla XEi;Carro;95000;Toyota;Corolla XEi;2020;Rondonópolis;MT;Bem conservado;https://..."></textarea><button id="adminBulkSubmit" type="button" style="margin-top:8px">Cadastrar lote de anúncios</button>
     <div class="section-head"><h3>Solicitações de parceiros</h3><button id="assistantLeadOpen" class="secondary" type="button">Robô de captação</button></div><div id="adminPartners" style="overflow:auto"></div>
     <h3>Diretório de usuários</h3><p class="hint">Consulta administrativa somente leitura. Dados pessoais visíveis apenas após validação de administrador.</p><div id="adminUsers" style="overflow:auto"></div>
     <h3>Saúde técnica do sistema</h3><p class="hint">Verificação de conectividade e leitura das áreas principais do banco.</p><div id="adminHealth" class="form-grid"></div>
@@ -2268,13 +2268,13 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
   function parseBulkListings(raw){
     return raw.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map((line,index)=>{
       const p=line.split(";").map(v=>v.trim());
-      if(p.length!==11)throw new Error("Linha "+(index+1)+": informe exatamente 11 campos, de Título até URL HTTPS da foto.");
-      const required=[0,1,2,3,4,6,7,10];
+      if(p.length!==10)throw new Error("Linha "+(index+1)+": informe exatamente 10 campos, de Título até URL HTTPS da foto.");
+      const required=[0,1,2,3,4,6,7,9];
       if(required.some(i=>!p[i]))throw new Error("Linha "+(index+1)+": faltam título, categoria, preço, marca, modelo, cidade, UF ou foto.");
       if(!Number.isFinite(Number(p[2]))||Number(p[2])<=0)throw new Error("Linha "+(index+1)+": o preço deve ser um número maior que zero.");
       if(p[7].length!==2)throw new Error("Linha "+(index+1)+": informe a UF com duas letras.");
-      if(!/^https:\/\//i.test(p[10]))throw new Error("Linha "+(index+1)+": a foto precisa ter uma URL HTTPS.");
-      return {titulo:p[0],categoria:p[1],preco:Number(p[2]),marca:p[3],modelo:p[4],ano:p[5]||null,cidade:p[6],estado:p[7].toUpperCase(),whatsapp:p[8],descricao:p[9],fotos:[p[10]]};
+      if(!/^https:\/\//i.test(p[9]))throw new Error("Linha "+(index+1)+": a foto precisa ter uma URL HTTPS.");
+      return {titulo:p[0],categoria:p[1],preco:Number(p[2]),marca:p[3],modelo:p[4],ano:p[5]||null,cidade:p[6],estado:p[7].toUpperCase(),descricao:p[8],fotos:[p[9]]};
     });
   }
   async function submitBulkListings(inputId,buttonId){

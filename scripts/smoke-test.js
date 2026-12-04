@@ -620,6 +620,14 @@ check("Formulário de captação valida telefone, e-mail e preserva dados em cas
   html.includes("Seus dados continuam no formulário") &&
   html.includes('db.from("acquisition_leads").insert(payload)'));
 
+check("Importação em lote não exige nem grava WhatsApp; o contato permanece no chat interno",
+  !html.includes("WhatsApp;Descrição;URL HTTPS da foto") &&
+  html.includes("informe exatamente 10 campos") &&
+  html.includes("fotos:[p[9]]") &&
+  !html.includes("whatsapp:p[8]") &&
+  !admin.includes('const whatsapp = String(item.whatsapp') &&
+  !admin.includes('whatsapp: whatsapp || null'));
+
 const failed = checks.filter(item => !item.ok);
 for (const item of checks) console.log((item.ok ? "PASS " : "FAIL ") + item.name);
 console.log("\n" + checks.length + " verificações; " + failed.length + " falhas.");

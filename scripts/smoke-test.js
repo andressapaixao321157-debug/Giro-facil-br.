@@ -36,7 +36,7 @@ function hasId(id) {
   "paymentPanel", "plansOpen", "adminPanel", "adminOpen", "adminRefresh",
   "chatConversationList", "chatMessages", "chatMessageInput", "chatSend",
   "agentConsole", "adminAgentSelect", "adminAgentInput", "adminAgentSend", "adminAgentOutput",
-  "ownerDashboard", "ownerDashboardTitle",
+  "ownerDashboard", "ownerDashboardTitle", "adminOwnerAnalytics",
 ].forEach(id => check("Elemento obrigatório único: " + id, hasId(id)));
 
 check("Supabase SDK é carregado localmente com fallback CDN",
@@ -130,6 +130,10 @@ check("Painel administrativo consulta backend e modera anúncios",
   admin.includes('Publicação básica gratuita') &&
   !admin.includes('candidate.pagamento_status === "pago"') &&
   !admin.includes('owner?.plano_status === "ativo"'));
+check("Central de inteligência do proprietário apresenta métricas reais de eventos dos últimos 30 dias",
+  html.includes("adminOwnerAnalytics") && html.includes("owner_analytics") &&
+  admin.includes('body?.action === "owner_analytics"') &&
+  admin.includes('from("listing_events")') && admin.includes('from("acquisition_events")'));
 check("Planos e pagamentos têm botão e painel separados",
   html.includes('$("plansOpen").onclick=') &&
   html.includes('$("paymentPanel").classList.remove("hidden")'));

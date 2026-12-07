@@ -168,6 +168,59 @@ Deno.serve(async (req) => {
     }
 
 
+    if (body?.action === "owner_analytics") {
+      const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+      const [listingEvents, acquisitionEvents] = await Promise.all([
+        admin.from("listing_events").select("event_type,listing_id,visitor_key,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(10000),
+        admin.from("acquisition_events").select("event_name,region_state,source,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(10000),
+      ]);
+      if (listingEvents.error || acquisitionEvents.error) {
+        return reply({ error: "Não foi possível carregar os indicadores de inteligência agora." }, 503);
+      }
+      const countBy = (rows: any[], key: string) => (rows || []).reduce((acc: Record<string, number>, row: any) => {
+        const value = String(row[key] ?? "não informado");
+        acc[value] = (acc[value] || 0) + 1;
+        return acc;
+      }, {});
+      const listingCounts = countBy(listingEvents.data || [], "event_type");
+      const acquisitionByEvent = countBy(acquisitionEvents.data || [], "event_name");
+      const byDay = countBy((acquisitionEvents.data || []).map((row: any) => ({ day: String(row.created_at || "").slice(0, 10) })), "day");
+      const byState = countBy((acquisitionEvents.data || []).filter((row: any) => row.region_state).map((row: any) => ({ state: String(row.region_state).trim().toUpperCase() })), "state");
+      const bySource = countBy((acquisitionEvents.data || []).filter((row: any) => row.source).map((row: any) => ({ source: row.source })), "source");
+      const listingTotals = new Map<string, number>();
+      for (const row of listingEvents.data || []) {
+        if (row.listing_id) listingTotals.set(row.listing_id, (listingTotals.get(row.listing_id) || 0) + 1);
+      }
+      const topIds = [...listingTotals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
+      const { data: topListings, error: topListingsError } = topIds.length
+        ? await admin.from("anuncios").select("id,titulo,categoria,cidade,estado,status").in("id", topIds.map(([id]) => id))
+        : { data: [], error: null };
+      if (topListingsError) return reply({ error: "Não foi possível carregar os anúncios em destaque nos indicadores." }, 503);
+      const listingDetails = new Map((topListings || []).map((row: any) => [row.id, row]));
+      return reply({
+        success: true,
+        periodDays: 30,
+        since,
+        totals: {
+          listingViews: listingCounts.view || 0,
+          listingClicks: listingCounts.click || 0,
+          listingContacts: listingCounts.contact || 0,
+          listingEvents: (listingEvents.data || []).length,
+          pageViews: acquisitionByEvent.page_view || 0,
+          signups: acquisitionByEvent.signup || 0,
+          listingCreated: acquisitionByEvent.listing_created || 0,
+          acquisitionEvents: (acquisitionEvents.data || []).length,
+        },
+        listingEventsByType: listingCounts,
+        acquisitionByEvent,
+        acquisitionByDay: Object.entries(byDay).sort((a, b) => a[0].localeCompare(b[0])).map(([day, total]) => ({ day, total })),
+        acquisitionByState: Object.entries(byState).sort((a, b) => b[1] - a[1]).map(([state, total]) => ({ state, total })),
+        acquisitionBySource: Object.entries(bySource).sort((a, b) => b[1] - a[1]).map(([source, total]) => ({ source, total })),
+        topListings: topIds.map(([id, events]) => ({ ...(listingDetails.get(id) || { id, titulo: "Anúncio indisponível" }), events })),
+        checkedAt: new Date().toISOString(),
+      });
+    }
+
     if (body?.action === "assistant_context") {
       if (!isAdmin) return reply({ error: "Acesso restrito ao administrador." }, 403);
       const [users, listings, pending, active, sold, rejected, payments, conversations, messages, leads, agentTasks, recentListings] = await Promise.all([

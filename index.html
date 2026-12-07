@@ -1188,6 +1188,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
       <div id="adminFounderList" class="founder-admin-list"><p class="hint">Carregando inscrições...</p></div>
     </section>
     <div id="adminTotals" class="form-grid"></div>
+    <div id="adminOwnerAnalytics" class="form-grid" aria-live="polite"><p class="hint">Os indicadores inteligentes serão carregados ao abrir o painel.</p></div>
     <h3>Estoque da conta administradora — lote</h3><p class="hint">Use somente para anúncios próprios da conta administradora, não para estoque de parceiros. Cada linha deve conter 10 campos: Título;Categoria;Preço;Marca;Modelo;Ano;Cidade;UF;Descrição;URL HTTPS da foto. Até 20 por lote. Os anúncios ficam pendentes até revisão e pagamento confirmado.</p><textarea id="adminBulkInput" rows="6" placeholder="Toyota Corolla XEi;Carro;95000;Toyota;Corolla XEi;2020;Rondonópolis;MT;Bem conservado;https://..."></textarea><button id="adminBulkSubmit" type="button" style="margin-top:8px">Cadastrar lote de anúncios</button>
     <div class="section-head"><h3>Solicitações de parceiros</h3><button id="assistantLeadOpen" class="secondary" type="button">Robô de captação</button></div><div id="adminPartners" style="overflow:auto"></div>
     <h3>Diretório de usuários</h3><p class="hint">Consulta administrativa somente leitura. Dados pessoais visíveis apenas após validação de administrador.</p><div id="adminUsers" style="overflow:auto"></div>
@@ -1557,13 +1558,24 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
     if(!db||!currentUser)return;
     $("adminRefresh").disabled=true;
     try{
-      const requiredAdminIds=["adminStatus","adminRefresh","adminFounderStats","adminFounderProgress","adminFounderList","adminTotals","adminOrders","adminListings","adminPartners","adminUsers","adminHealth","adminSupportInbox","adminSupportList","adminSupportThread","adminSupportReply","adminSupportSend","adminSettings","adminAcquisitionMetrics","adminAcquisitionLeads"];
+      const requiredAdminIds=["adminStatus","adminRefresh","adminFounderStats","adminFounderProgress","adminFounderList","adminTotals","adminOwnerAnalytics","adminOrders","adminListings","adminPartners","adminUsers","adminHealth","adminSupportInbox","adminSupportList","adminSupportThread","adminSupportReply","adminSupportSend","adminSettings","adminAcquisitionMetrics","adminAcquisitionLeads"];
       const missingAdminIds=requiredAdminIds.filter(id=>!$(id));
       if(missingAdminIds.length)throw new Error("Painel incompleto nesta versão. Atualize a página para carregar: "+missingAdminIds.join(", "));
       const {data,error}=await db.functions.invoke("admin-dashboard",{body:{}});
       if(error)throw error;if(data?.error)throw new Error(data.error);
       if(!data||!data.totals||!Array.isArray(data.orders)||!Array.isArray(data.listings))throw new Error("O servidor retornou dados incompletos para o painel. Toque em Atualizar painel novamente.");
       await loadOwnerAgentControlCenter();
+      const analyticsResult=await db.functions.invoke("admin-dashboard",{body:{action:"owner_analytics"}});
+      if(!analyticsResult.error&&!analyticsResult.data?.error){
+        const a=analyticsResult.data||{},t=a.totals||{};
+        const metrics=[["Visualizações de anúncios",t.listingViews||0],["Cliques",t.listingClicks||0],["Contatos iniciados",t.listingContacts||0],["Visualizações de páginas",t.pageViews||0],["Cadastros",t.signups||0],["Anúncios criados",t.listingCreated||0]];
+        const top=(a.topListings||[]).length?'<ol style="padding-left:20px">' + a.topListings.map(x=>'<li style="margin:7px 0">' + escapeHtml(x.titulo||"Anúncio") + ' — ' + x.events + ' interações · ' + escapeHtml([x.cidade,x.estado].filter(Boolean).join("/")) + '</li>').join("") + '</ol>':'<p class="hint">Ainda não há eventos suficientes por anúncio.</p>';
+        const states=(a.acquisitionByState||[]).slice(0,8).map(x=>'<span class="admin-analytics-chip">' + escapeHtml(x.state) + ': ' + x.total + '</span>').join("")||'<span class="hint">Sem dados regionais.</span>';
+        const sources=(a.acquisitionBySource||[]).slice(0,8).map(x=>'<span class="admin-analytics-chip">' + escapeHtml(x.source) + ': ' + x.total + '</span>').join("")||'<span class="hint">Sem dados de origem.</span>';
+        $("adminOwnerAnalytics").innerHTML='<div class="admin-analytics-head"><strong>Inteligência do marketplace</strong><span>Últimos 30 dias · Atualizado em ' + (a.checkedAt?new Date(a.checkedAt).toLocaleString("pt-BR"):"—") + '</span></div><div class="admin-analytics-grid">' + metrics.map(([label,value])=>'<div class="admin-analytics-card"><small>' + label + '</small><b>' + Number(value).toLocaleString("pt-BR") + '</b></div>').join("") + '</div><div class="admin-analytics-columns"><section class="panel"><h4>Anúncios com mais interações</h4>' + top + '</section><section class="panel"><h4>Atividade por estado</h4><div class="admin-analytics-chips">' + states + '</div><h4>Origem dos acessos</h4><div class="admin-analytics-chips">' + sources + '</div></section></div>';
+      } else {
+        $("adminOwnerAnalytics").innerHTML='<p class="hint">Indicadores de inteligência indisponíveis no momento. Use Atualizar painel para tentar novamente.</p>';
+      }
       const [usersResult,healthResult]=await Promise.all([
         db.functions.invoke("admin-dashboard",{body:{action:"list_users"}}),
         db.functions.invoke("admin-dashboard",{body:{action:"system_health"}})
@@ -3467,6 +3479,20 @@ button:not(:disabled):active,.btn:active{transform:scale(.985)}
 @keyframes giroWakePulse{0%,100%{box-shadow:0 0 0 3px #0e9f9a22,0 5px 18px #07152655}50%{box-shadow:0 0 0 7px #0e9f9a12,0 5px 18px #07152655}}
 @media(max-width:760px){#giroOwnerLauncher{right:12px;bottom:calc(91px + env(safe-area-inset-bottom));width:44px;height:44px}}
 
+/* Inteligência de negócio do proprietário */
+#adminPanel .admin-analytics-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0 14px;color:#fff}
+#adminPanel .admin-analytics-head span{font-size:11px;color:#bdcbe2}
+#adminPanel .admin-analytics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#adminPanel .admin-analytics-card{padding:16px;border-radius:14px;background:linear-gradient(145deg,#142e59,#0d2144);border:1px solid #35517d}
+#adminPanel .admin-analytics-card small{display:block;color:#bdcbe2;font-size:11px}
+#adminPanel .admin-analytics-card b{display:block;color:#fff;font-size:25px;margin-top:7px}
+#adminPanel .admin-analytics-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+#adminPanel .admin-analytics-columns .panel{background:#fff;color:#182638;padding:16px;border-radius:14px}
+#adminPanel .admin-analytics-columns h4{margin:0 0 12px;color:#10243b}
+#adminPanel .admin-analytics-chips{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 18px}
+#adminPanel .admin-analytics-chip{padding:6px 9px;border-radius:20px;background:#eaf1fb;color:#203c62;font-size:11px;font-weight:800}
+@media(max-width:620px){#adminPanel .admin-analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#adminPanel .admin-analytics-columns{grid-template-columns:1fr}}
+
 /* Central do proprietário: oito áreas principais */
 #adminPanel .admin-home-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 #adminPanel .admin-home-card{min-height:132px;padding:18px}
@@ -3489,6 +3515,7 @@ button:not(:disabled):active,.btn:active{transform:scale(.985)}
   const grid=home.querySelector('.admin-home-grid');
   const modules=[
    ['overview','▦','Visão geral','Indicadores e resumo do negócio',['ownerDashboard','adminTotals']],
+   ['analytics','◉','Inteligência de negócio','Visitas, interesse, conversão, regiões e anúncios mais vistos nos últimos 30 dias',['adminOwnerAnalytics']],
    ['marketplace','▤','Marketplace e anúncios','Anúncios, estoque próprio e publicação em lote',['adminListings','adminBulkInput','adminBulkSubmit']],
    ['users','♙','Usuários e atendimento','Diretório de usuários, parceiros e atendimento administrativo',['adminUsers','adminPartners','adminSupportInbox']],
    ['finance','R$','Financeiro','Pagamentos, pedidos e receita',['adminOrders']],

@@ -1568,11 +1568,11 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
       const analyticsResult=await db.functions.invoke("admin-dashboard",{body:{action:"owner_analytics"}});
       if(!analyticsResult.error&&!analyticsResult.data?.error){
         const a=analyticsResult.data||{},t=a.totals||{};
-        const metrics=[["Visualizações de anúncios",t.listingViews||0],["Cliques",t.listingClicks||0],["Contatos iniciados",t.listingContacts||0],["Visualizações de páginas",t.pageViews||0],["Cadastros",t.signups||0],["Anúncios criados",t.listingCreated||0]];
+        const metrics=[["Visualizações únicas de anúncios",t.listingViews||0],["Cliques únicos",t.listingClicks||0],["Contatos únicos",t.listingContacts||0],["Visitas qualificadas",t.pageViews||0],["Novas contas confirmadas",t.signups||0],["Contas confirmadas",t.verifiedAccounts||0],["Anúncios de contas confirmadas",t.listingCreated||0]];
         const top=(a.topListings||[]).length?'<ol style="padding-left:20px">' + a.topListings.map(x=>'<li style="margin:7px 0">' + escapeHtml(x.titulo||"Anúncio") + ' — ' + x.events + ' interações · ' + escapeHtml([x.cidade,x.estado].filter(Boolean).join("/")) + '</li>').join("") + '</ol>':'<p class="hint">Ainda não há eventos suficientes por anúncio.</p>';
         const states=(a.acquisitionByState||[]).slice(0,8).map(x=>'<span class="admin-analytics-chip">' + escapeHtml(x.state) + ': ' + x.total + '</span>').join("")||'<span class="hint">Sem dados regionais.</span>';
         const sources=(a.acquisitionBySource||[]).slice(0,8).map(x=>'<span class="admin-analytics-chip">' + escapeHtml(x.source) + ': ' + x.total + '</span>').join("")||'<span class="hint">Sem dados de origem.</span>';
-        $("adminOwnerAnalytics").innerHTML='<div class="admin-analytics-head"><strong>Inteligência do marketplace</strong><span>Últimos 30 dias · Atualizado em ' + (a.checkedAt?new Date(a.checkedAt).toLocaleString("pt-BR"):"—") + '</span></div><div class="admin-analytics-grid">' + metrics.map(([label,value])=>'<div class="admin-analytics-card"><small>' + label + '</small><b>' + Number(value).toLocaleString("pt-BR") + '</b></div>').join("") + '</div><div class="admin-analytics-columns"><section class="panel"><h4>Anúncios com mais interações</h4>' + top + '</section><section class="panel"><h4>Atividade por estado</h4><div class="admin-analytics-chips">' + states + '</div><h4>Origem dos acessos</h4><div class="admin-analytics-chips">' + sources + '</div></section></div>';
+        $("adminOwnerAnalytics").innerHTML='<div class="admin-analytics-head"><strong>Inteligência do marketplace</strong><span>Medição confiável desde 10/12/2026 · Atualizado em ' + (a.checkedAt?new Date(a.checkedAt).toLocaleString("pt-BR"):"—") + '</span></div><p class="hint">Visitas contam uma sessão por navegador após 3 segundos com a página visível. Contas contam somente usuários com e-mail ou telefone confirmado. Acesso administrativo e robôs conhecidos são excluídos.</p><div class="admin-analytics-grid">' + metrics.map(([label,value])=>'<div class="admin-analytics-card"><small>' + label + '</small><b>' + Number(value).toLocaleString("pt-BR") + '</b></div>').join("") + '</div><div class="admin-analytics-columns"><section class="panel"><h4>Anúncios com mais interações</h4>' + top + '</section><section class="panel"><h4>Atividade por estado</h4><div class="admin-analytics-chips">' + states + '</div><h4>Origem dos acessos</h4><div class="admin-analytics-chips">' + sources + '</div></section></div>';
       } else {
         $("adminOwnerAnalytics").innerHTML='<p class="hint">Indicadores de inteligência indisponíveis no momento. Use Atualizar painel para tentar novamente.</p>';
       }
@@ -2800,11 +2800,34 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
   const acqParams=new URLSearchParams(location.search);
   const acqRef=(acqParams.get("ref")||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,32);
   const acqCampaign=(acqParams.get("utm_campaign")||"").slice(0,120);
-  const acqSource=acqRef?"indicacao":(acqParams.has("utm_source")?"social":"organico");
+  const utmSource=(acqParams.get("utm_source")||"").trim().toLowerCase();
+  const socialSources=new Set(["facebook","instagram","tiktok","youtube","whatsapp","linkedin","x","twitter","threads"]);
+  const acqSource=acqRef?"indicacao":(socialSources.has(utmSource)?"social":(utmSource?"campanha":"organico"));
   const acqSession=(()=>{let k=sessionStorage.getItem("giro_acq_session");if(!k){k=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()).slice(0,80);sessionStorage.setItem("giro_acq_session",k);}return k;})();
   async function trackAcqEvent(eventName,listingId=null){
-    if(!db)return;
-    try{await db.from("acquisition_events").insert({event_name:eventName,user_id:currentUser?.id||null,listing_id:listingId,source:acqSource,campaign:acqCampaign||null,referral_code:acqRef||null,session_key:acqSession});}catch(e){console.debug("Evento de aquisição não registrado",e);}
+    if(!db)return false;
+    try{
+      const {error}=await db.from("acquisition_events").insert({event_name:eventName,user_id:currentUser?.id||null,listing_id:listingId,source:acqSource,campaign:acqCampaign||null,referral_code:acqRef||null,session_key:acqSession});
+      if(error)throw error;
+      return true;
+    }catch(e){console.debug("Evento de aquisição não registrado",e);return false;}
+  }
+  function scheduleQualifiedPageView(){
+    const userAgent=navigator.userAgent||"";
+    if(document.body.dataset.isAdmin==="true"||navigator.webdriver||/bot|crawler|spider|headless|preview|facebookexternalhit|whatsapp/i.test(userAgent))return;
+    const flag="giro_page_view_qualified_v1";
+    const schedule=()=>setTimeout(async()=>{
+      if(document.visibilityState!=="visible"||sessionStorage.getItem(flag))return;
+      sessionStorage.setItem(flag,"pending");
+      const saved=await trackAcqEvent("page_view");
+      if(saved)sessionStorage.setItem(flag,"1");else sessionStorage.removeItem(flag);
+    },3000);
+    if(document.visibilityState==="visible")schedule();
+    else document.addEventListener("visibilitychange",function onVisible(){
+      if(document.visibilityState!=="visible")return;
+      document.removeEventListener("visibilitychange",onVisible);
+      schedule();
+    });
   }
   function openAcquisitionForm(leadType="loja"){const panel=$("acquisitionPanel");if(!panel)return;$("acqType").value=leadType;panel.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("acqName").focus({preventScroll:true}),350);}
   $("merchantLeadTop").onclick=()=>openAcquisitionForm("loja");
@@ -2821,7 +2844,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
     catch(e){console.error("Falha ao registrar lead de aquisição",e);const message=e?.code==="42501"?"O cadastro foi bloqueado por uma permissão do servidor. Nossa equipe precisa corrigir o acesso; tente novamente mais tarde.":e?.code==="23514"?"Confira os dados informados e tente novamente.":"Não foi possível registrar seu interesse agora. Seus dados continuam no formulário; confira sua conexão e tente novamente.";status("acquisitionStatus",message,"err");}
     finally{b.disabled=false;b.textContent="Enviar meu cadastro";}
   };
-  trackAcqEvent("page_view");
+  scheduleQualifiedPageView();
   const originalLoadAdminDashboard=loadAdminDashboard;
 
   $("logoutBtn").onclick=async()=>{await db.auth.signOut();currentUser=null;updateAccount();};
@@ -3076,6 +3099,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
   const listingVisitorKey=(()=>{try{let key=localStorage.getItem("giro_listing_visitor");if(!key){key=crypto.randomUUID();localStorage.setItem("giro_listing_visitor",key);}return key;}catch{return crypto.randomUUID();}})();
   async function trackListingEvent(eventType,listingId,listingOwnerId){
     if(!db||!listingId)return;
+    if(document.body.dataset.isAdmin==="true")return;
     if(currentUser?.id&&listingOwnerId&&currentUser.id===listingOwnerId)return;
     try{
       const {error}=await db.from("listing_events").insert({listing_id:listingId,event_type:eventType,visitor_key:listingVisitorKey});

@@ -35,18 +35,23 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          TOKIA_API_KEY: ${{ secrets.TOKIA_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: ${{ secrets.OPENAI_MODEL }}
         run: |
           set -euo pipefail
-          if [[ -z "${OPENAI_API_KEY:-}" ]]; then
-            echo "OPENAI_API_KEY não configurada; o assistente será implantado no modo de orientação básica."
-            exit 0
-          fi
-          if [[ -n "${OPENAI_MODEL:-}" ]]; then
-            supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" OPENAI_API_KEY="$OPENAI_API_KEY" OPENAI_MODEL="$OPENAI_MODEL"
+          if [[ -n "${TOKIA_API_KEY:-}" ]]; then
+            supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" TOKIA_API_KEY="$TOKIA_API_KEY" TOKIA_ADMIN_MODEL="claude-sonnet-46" TOKIA_CUSTOMER_MODEL="gemini-flash" TOKIA_MAX_TOKENS="700"
+            echo "Chave Tokia sincronizada com o Supabase; modelos e limite de tokens configurados."
+          elif [[ -n "${OPENAI_API_KEY:-}" ]]; then
+            if [[ -n "${OPENAI_MODEL:-}" ]]; then
+              supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" OPENAI_API_KEY="$OPENAI_API_KEY" OPENAI_MODEL="$OPENAI_MODEL"
+            else
+              supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" OPENAI_API_KEY="$OPENAI_API_KEY"
+            fi
+            echo "Tokia ainda não configurada; mantendo o provedor OpenAI existente."
           else
-            supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" OPENAI_API_KEY="$OPENAI_API_KEY"
+            echo "Nenhuma chave de IA configurada; o assistente ficará no modo básico."
           fi
       - name: Deploy assistant function
         env:

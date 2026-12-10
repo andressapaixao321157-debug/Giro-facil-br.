@@ -4144,7 +4144,32 @@ button:not(:disabled):active,.btn:active{transform:scale(.985)}
 </style>
 
 <style id="giro-owner-panel-safe-area-fix">
-  /* Corrige o painel do proprietário em WebView Android com barras do sistema sobrepostas. */
+  /* A Central deve crescer com o conteúdo; não pode cortar os módulos nem ficar atrás da navegação fixa. */
+  #adminPanel {
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+  }
+  #adminPanel .admin-home { display: block !important; }
+  #adminPanel .admin-home-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    width: 100%;
+  }
+  #adminPanel .admin-home-card {
+    display: flex !important;
+    min-width: 0;
+    min-height: 124px;
+    height: auto;
+    padding: 16px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  #adminPanel .admin-screen { min-width: 0; }
+  #adminPanel .admin-screen.active { display: block !important; }
+  #adminPanel .admin-screen-body { min-width: 0; overflow: visible; }
   @media (max-width: 760px) {
     #adminPanel {
       position: relative;
@@ -4153,13 +4178,8 @@ button:not(:disabled):active,.btn:active{transform:scale(.985)}
       max-width: 100%;
       min-width: 0;
       padding-top: max(34px, env(safe-area-inset-top));
-      padding-bottom: calc(176px + env(safe-area-inset-bottom));
+      padding-bottom: calc(230px + env(safe-area-inset-bottom)) !important;
       scroll-margin-top: 34px;
-    }
-    #adminPanel .admin-home,
-    #adminPanel .admin-screens {
-      min-width: 0;
-      width: 100%;
     }
     #adminPanel .admin-console-head {
       position: relative;
@@ -4173,25 +4193,14 @@ button:not(:disabled):active,.btn:active{transform:scale(.985)}
       line-height: 1.2;
       font-size: clamp(24px, 6vw, 32px);
     }
-    #adminPanel .admin-home-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-    #adminPanel .admin-home-card {
-      min-height: 142px;
-      height: auto;
-      padding: 18px 16px;
-      white-space: normal;
-      overflow-wrap: anywhere;
-    }
     .bottom-nav {
       min-height: 76px;
       padding-bottom: calc(10px + env(safe-area-inset-bottom)) !important;
     }
   }
-  @media (max-width: 380px) {
-    #adminPanel .admin-home-grid { grid-template-columns: 1fr; }
-    #adminPanel .admin-home-card { min-height: 104px; }
+  @media (max-width: 420px) {
+    #adminPanel .admin-home-grid { grid-template-columns: 1fr !important; }
+    #adminPanel .admin-home-card { min-height: 96px; }
   }
 </style>
 

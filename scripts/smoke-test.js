@@ -654,7 +654,12 @@ check("Workflow sincroniza TOKIA_API_KEY sem expor o segredo e mantém fallback 
   assistantWorkflow.includes('TOKIA_API_KEY="$TOKIA_API_KEY"') &&
   assistantWorkflow.includes("OPENAI_API_KEY"));
 
-const failed = checks.filter(item => !item.ok);
+
+check("Ferramentas de escrita do CHEFE validam intenção exata e não aceitam comandos inferidos",
+  assistant.includes("const valueMatchesIntent") &&
+  assistant.includes("const statusMentioned") &&
+  assistant.includes("additionalProperties: false"));
+\nconst failed = checks.filter(item => !item.ok);
 for (const item of checks) console.log((item.ok ? "PASS " : "FAIL ") + item.name);
 console.log("\n" + checks.length + " verificações; " + failed.length + " falhas.");
 if (failed.length) {

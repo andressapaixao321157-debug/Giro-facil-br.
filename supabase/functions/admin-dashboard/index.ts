@@ -172,21 +172,22 @@ Deno.serve(async (req) => {
       // Reinicia a medição confiável: eventos anteriores a esta versão podem incluir testes e recarregamentos.
       const measurementStartedAt = "2026-12-10T01:04:33.548Z";
       const since = new Date(Math.max(Date.now() - 30 * 24 * 60 * 60 * 1000, Date.parse(measurementStartedAt))).toISOString();
-      const [listingEvents, acquisitionEvents, profilesResult, listingsResult, authUsersResult] = await Promise.all([
+      const [listingEvents, acquisitionEvents, profilesResult, adminProfilesResult, listingsResult, authUsersResult] = await Promise.all([
         admin.from("listing_events").select("event_type,listing_id,visitor_key,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(10000),
         admin.from("acquisition_events").select("event_name,region_state,source,created_at,session_key,user_id").gte("created_at", since).order("created_at", { ascending: false }).limit(10000),
         admin.from("perfis").select("id,papel,criado_em").neq("papel", "admin").limit(10000),
+        admin.from("perfis").select("id").eq("papel", "admin").limit(1000),
         admin.from("anuncios").select("id,usuario_id,criado_em,created_at").limit(10000),
         admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
       ]);
-      if (listingEvents.error || acquisitionEvents.error || profilesResult.error || listingsResult.error || authUsersResult.error) {
+      if (listingEvents.error || acquisitionEvents.error || profilesResult.error || adminProfilesResult.error || listingsResult.error || authUsersResult.error) {
         return reply({ error: "Não foi possível carregar os indicadores reais agora." }, 503);
       }
       const confirmedUserIds = new Set((authUsersResult.data?.users || [])
         .filter((user: any) => !!(user.email_confirmed_at || user.phone_confirmed_at))
         .map((user: any) => user.id));
       const confirmedProfiles = (profilesResult.data || []).filter((profile: any) => confirmedUserIds.has(profile.id));
-      const adminIds = new Set((await admin.from("perfis").select("id").eq("papel", "admin")).data?.map((profile: any) => profile.id) || []);
+      const adminIds = new Set((adminProfilesResult.data || []).map((profile: any) => profile.id));
       const realAcquisitionEvents = (acquisitionEvents.data || []).filter((row: any) => !row.user_id || !adminIds.has(row.user_id));
       const uniqueSessions = (rows: any[]) => new Set(rows.map((row: any) => row.session_key).filter(Boolean)).size;
       const listingCounts = (listingEvents.data || []).reduce((acc: Record<string, number>, row: any) => {
@@ -220,8 +221,9 @@ Deno.serve(async (req) => {
         if (row.listing_id) listingTotals.set(row.listing_id, (listingTotals.get(row.listing_id) || 0) + 1);
       }
       const topIds = [...listingTotals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
-      const { data: topListings, error: topListingsError } = topIds.length
-        ? await admin.from("anuncios").select("id,titulo,categoria,cidade,estado,status,usuario_id").in("id", topIds.map(([id]) => id))
+      const allListingIds = [...listingTotals.keys()];
+      const { data: topListings, error: topListingsError } = allListingIds.length
+        ? await admin.from("anuncios").select("id,titulo,categoria,cidade,estado,status,usuario_id").in("id", allListingIds)
         : { data: [], error: null };
       if (topListingsError) return reply({ error: "Não foi possível carregar os anúncios em destaque nos indicadores." }, 503);
       const realOwnerIds = new Set(confirmedProfiles.map((profile: any) => profile.id));

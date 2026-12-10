@@ -1093,12 +1093,27 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
   <section id="accountBar" class="panel hidden account-panel">
     <div id="accountEmail" class="account-email"></div>
     <div class="account-actions">
+      <button class="secondary account-action" id="profileOpen" type="button">Meu perfil e privacidade</button>
       <button class="secondary account-action" id="plansOpen" type="button">Planos e pagamentos</button>
       <button class="secondary account-action" id="myListingsOpen" type="button">Meus classificados</button>
       <button class="secondary account-action" id="partnerOpen" type="button">Seja parceiro / Estoque</button>
       <button class="secondary account-action hidden" id="adminOpen" type="button">Painel administrativo</button>
       <button class="secondary account-action account-logout" id="logoutBtn" type="button">Sair</button>
     </div>
+  </section>
+  <section id="profileSettingsPanel" class="panel hidden">
+    <div class="section-head"><div><h2>Meu perfil e privacidade</h2><p class="hint">Foto e endereço são opcionais. Seu endereço residencial nunca aparece publicamente.</p></div><button class="secondary" id="profileClose" type="button">Voltar</button></div>
+    <div id="profileStatus" class="status hidden" role="status"></div>
+    <div class="form-grid">
+      <div class="field"><label for="profileName">Nome</label><input id="profileName" maxlength="120" autocomplete="name"></div>
+      <div class="field"><label for="profilePhone">Telefone (opcional)</label><input id="profilePhone" maxlength="18" inputmode="tel" autocomplete="tel"></div>
+      <div class="field full"><label for="profileAvatar">Foto de perfil (opcional)</label><input id="profileAvatar" type="file" accept="image/jpeg,image/png,image/webp"><small class="hint">JPG, PNG ou WEBP, até 5 MB. Você também pode deixar sem foto.</small><div id="profileAvatarPreview" class="hint">Sem foto de perfil.</div><button class="secondary" id="profileAvatarRemove" type="button">Remover minha foto</button></div>
+      <div class="field full"><h3>Endereço residencial (opcional e privado)</h3><p class="hint">Essas informações ficam em uma área privada da sua conta. Não são mostradas em anúncios, perfil público nem conversas.</p></div>
+      <div class="field full"><label for="privateAddress">Endereço</label><input id="privateAddress" maxlength="220" autocomplete="street-address" placeholder="Rua e número (opcional)"></div>
+      <div class="field"><label for="privateNeighborhood">Bairro</label><input id="privateNeighborhood" maxlength="100" autocomplete="address-level3"></div>
+      <div class="field"><label for="privatePostalCode">CEP</label><input id="privatePostalCode" maxlength="9" inputmode="numeric" autocomplete="postal-code"></div>
+    </div>
+    <button id="profileSave" type="button" style="margin-top:14px">Salvar minhas preferências</button>
   </section>
   <section id="myListingsPanel" class="panel hidden">
     <div class="section-head"><div><h2>Meus classificados</h2><p class="hint">Acompanhe seus anúncios, resultados e situação de publicação.</p></div><button class="secondary" id="myListingsRefresh" type="button">Atualizar</button></div>
@@ -2940,6 +2955,59 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
   const originalLoadAdminDashboard=loadAdminDashboard;
 
   $("logoutBtn").onclick=async()=>{await db.auth.signOut();currentUser=null;updateAccount();};
+  let profileAvatarUrl=null,profileAvatarRemoveRequested=false;
+  async function openProfileSettings(){
+    if(!currentUser||!db)return;
+    ["authPanel","publishPanel","paymentPanel","myListingsPanel","partnerPanel","adminPanel"].forEach(id=>$(id)?.classList.add("hidden"));
+    $("profileSettingsPanel").classList.remove("hidden");
+    $("profileStatus").className="status hidden";
+    profileAvatarRemoveRequested=false;
+    const [{data:profile,error:profileError},{data:privateData,error:privateError}]=await Promise.all([
+      db.from("perfis").select("nome,telefone,avatar_url").eq("id",currentUser.id).maybeSingle(),
+      db.from("private_user_details").select("address_line,neighborhood,postal_code").eq("user_id",currentUser.id).maybeSingle()
+    ]);
+    if(profileError||privateError){status("profileStatus","Não foi possível carregar seus dados. Tente novamente.", "err");return;}
+    $("profileName").value=profile?.nome||currentUser.user_metadata?.nome||"";
+    $("profilePhone").value=profile?.telefone||"";
+    $("privateAddress").value=privateData?.address_line||"";
+    $("privateNeighborhood").value=privateData?.neighborhood||"";
+    $("privatePostalCode").value=privateData?.postal_code||"";
+    profileAvatarUrl=profile?.avatar_url||null;
+    $("profileAvatarPreview").innerHTML=profileAvatarUrl?'<img src="'+String(profileAvatarUrl).replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" alt="Sua foto de perfil" style="width:76px;height:76px;object-fit:cover;border-radius:50%;border:2px solid #d5b36d">':"Sem foto de perfil.";
+    $("profileAvatar").value="";
+    $("profileSettingsPanel").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  $("profileOpen").onclick=openProfileSettings;
+  $("profileClose").onclick=()=>{$("profileSettingsPanel").classList.add("hidden");$("accountBar").classList.remove("hidden");};
+  $("profileAvatarRemove").onclick=()=>{profileAvatarRemoveRequested=true;profileAvatarUrl=null;$("profileAvatar").value="";$("profileAvatarPreview").textContent="A foto será removida ao salvar.";};
+  $("profileSave").onclick=async()=>{
+    if(!currentUser||!db)return;
+    const button=$("profileSave");button.disabled=true;button.textContent="Salvando...";
+    try{
+      const name=$("profileName").value.trim(),phone=$("profilePhone").value.trim();
+      if(!name)throw new Error("Informe seu nome.");
+      const file=$("profileAvatar").files?.[0];
+      if(file){
+        if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)throw new Error("Escolha uma foto JPG, PNG ou WEBP de até 5 MB.");
+        const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+        const path=currentUser.id+"/avatar-"+Date.now()+"."+ext;
+        const {error:uploadError}=await db.storage.from("user-avatars").upload(path,file,{upsert:true,contentType:file.type});
+        if(uploadError)throw uploadError;
+        const {data:publicData}=db.storage.from("user-avatars").getPublicUrl(path);
+        profileAvatarUrl=publicData.publicUrl;profileAvatarRemoveRequested=false;
+      }
+      const {error:profileError}=await db.from("perfis").update({nome:name,telefone:phone||null,avatar_url:profileAvatarRemoveRequested?null:profileAvatarUrl}).eq("id",currentUser.id);
+      if(profileError)throw profileError;
+      const details={user_id:currentUser.id,address_line:$("privateAddress").value.trim()||null,neighborhood:$("privateNeighborhood").value.trim()||null,postal_code:$("privatePostalCode").value.trim()||null,updated_at:new Date().toISOString()};
+      const {error:privateError}=await db.from("private_user_details").upsert(details,{onConflict:"user_id"});
+      if(privateError)throw privateError;
+      $("accountEmail").textContent="Conectado: "+currentUser.email+" · "+name;
+      $("profileAvatarPreview").innerHTML=profileAvatarUrl?'<img src="'+profileAvatarUrl+'" alt="Sua foto de perfil" style="width:76px;height:76px;object-fit:cover;border-radius:50%;border:2px solid #d5b36d">':"Sem foto de perfil.";
+      status("profileStatus","Perfil atualizado. Seu endereço continua privado e não é exibido publicamente.","ok");
+    }catch(error){status("profileStatus",error.message||"Não foi possível salvar seu perfil.","err");}
+    finally{button.disabled=false;button.textContent="Salvar minhas preferências";}
+  };
+
   $("payBtn").onclick=async()=>{
     if(!db||!currentUser){status("paymentStatus","Entre na sua conta para continuar.","err");return;}
     const kind=$("paymentKind").value, billingType=$("billingType").value;
@@ -3691,6 +3759,12 @@ button:not(:disabled):active,.btn:active{transform:scale(.985)}
  .messages-page .chat-compose textarea{min-height:44px!important;padding:11px 13px!important}
 }
 
+
+#profileSettingsPanel{border:1px solid #d7e0ec;border-radius:22px;background:linear-gradient(180deg,#fff,#f7faff);box-shadow:0 14px 38px #102b5d12}
+#profileSettingsPanel h2,#profileSettingsPanel h3{color:#142b50}
+#profileSettingsPanel .field.full>h3{margin:12px 0 0}
+#profileAvatarPreview{margin-top:10px;min-height:42px;display:flex;align-items:center;gap:10px}
+#profileSettingsPanel input{max-width:100%}
 </style>
 <script id="admin-separated-screens-script">
 (()=> {

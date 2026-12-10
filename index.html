@@ -3548,7 +3548,7 @@ button:not(:disabled):active,.btn:active{transform:scale(.985)}
   const home=document.createElement('section');home.className='admin-home';home.innerHTML='<div class="admin-console-head"><h2>Central do proprietário</h2><p class="hint">Escolha uma área. Cada função abre em sua própria tela, sem misturar ferramentas.</p></div><div class="admin-home-grid" aria-label="Módulos administrativos"></div>';
   const grid=home.querySelector('.admin-home-grid');
   const modules=[
-   ['overview','▦','Visão geral','Indicadores e resumo do negócio',['ownerDashboard','adminTotals']],
+   ['overview','▦','Visão geral','Indicadores e resumo do negócio',['ownerDashboard','adminTotals','adminRefresh']],
    ['analytics','◉','Inteligência de negócio','Visitas, interesse, conversão, regiões e anúncios mais vistos nos últimos 30 dias',['adminOwnerAnalytics']],
    ['marketplace','▤','Marketplace e anúncios','Anúncios, estoque próprio e publicação em lote',['adminListings','adminBulkInput','adminBulkSubmit']],
    ['users','♙','Usuários e atendimento','Diretório de usuários, parceiros e atendimento administrativo',['adminUsers','adminPartners','adminSupportInbox']],
@@ -3571,13 +3571,16 @@ button:not(:disabled):active,.btn:active{transform:scale(.985)}
    const body=document.createElement('div');body.className='admin-screen-body';
    for(const id of ids){
     const el=document.getElementById(id);if(!el)continue;
-    if(id==='adminPartners'||id==='adminOrders'||id==='adminListings'||id==='adminAcquisitionLeads'){
-      const prev=el.previousElementSibling;if(prev&&prev.tagName==='H3'&&prev.parentElement===panel)body.appendChild(prev);
+    // Leva junto o título, a explicação e a barra de ações que pertencem
+    // ao módulo, evitando que cabeçalhos fiquem soltos na tela principal.
+    const context=[];
+    let prev=el.previousElementSibling;
+    while(prev&&prev.parentElement===panel&&(
+      prev.tagName==='H3'||prev.tagName==='P'||prev.classList.contains('section-head')
+    )){
+      context.unshift(prev);prev=prev.previousElementSibling;
     }
-    if(id==='adminBulkInput'){
-      const p=el.previousElementSibling;if(p&&p.tagName==='P'&&p.parentElement===panel)body.appendChild(p);
-      const heading=p?.previousElementSibling;if(heading&&heading.tagName==='H3'&&heading.parentElement===panel)body.appendChild(heading);
-    }
+    context.forEach(node=>body.appendChild(node));
     body.appendChild(el);
    }
    section.appendChild(body);host.appendChild(section);
@@ -3715,6 +3718,28 @@ button:not(:disabled):active,.btn:active{transform:scale(.985)}
     }
     document.getElementById('ownerFinanceRefresh').addEventListener('click',loadOwnerFinance);
   }
+  // Tudo o que não pertence a um módulo fica fora da interface ativa.
+  // Isso elimina os títulos e blocos antigos que antes apareciam empilhados
+  // abaixo do menu, mesmo depois de abrir uma tela individual.
+  for(const child of [...panel.children]){
+    if(child===status||child===home||child===host)continue;
+    child.hidden=true;
+  }
+  const adminLayoutFix=document.createElement('style');
+  adminLayoutFix.id='admin-professional-layout-fix';
+  adminLayoutFix.textContent=`
+    #adminPanel{box-sizing:border-box;width:100%;max-width:100%;min-width:0;overflow:hidden}
+    #adminPanel .admin-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%}
+    #adminPanel .admin-home-card{box-sizing:border-box;width:100%;min-width:0;min-height:126px;white-space:normal;overflow-wrap:anywhere}
+    #adminPanel .admin-screen,#adminPanel .admin-screen-body{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+    #adminPanel .admin-screen-body>*{min-width:0;max-width:100%;box-sizing:border-box}
+    #adminPanel .admin-screen-body>div{overflow-x:auto}
+    #adminPanel .admin-screen-top{align-items:flex-start;flex-wrap:wrap}
+    #adminPanel .admin-screen-back{min-height:44px}
+    #adminPanel .admin-screen-top h3{font-size:clamp(19px,4vw,25px)}
+    @media(max-width:420px){#adminPanel .admin-home-grid{grid-template-columns:1fr}#adminPanel .admin-home-card{min-height:96px}}
+  `;
+  document.head.appendChild(adminLayoutFix);
   const settingsScreen=host.querySelector('[data-screen="settings"] .admin-screen-body');
   if(settingsScreen){
     const info=document.createElement('section');info.className='panel';

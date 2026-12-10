@@ -1234,7 +1234,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
   <div class="messages-page-inner">
   <section id="chatPanel" class="panel hidden">
     <div class="messages-heading">
-      <div><span class="messages-eyebrow">GIRO FÁCIL BR · CENTRAL DE ATENDIMENTO</span><h2>Suas mensagens</h2><p>Negocie com segurança, direto pela plataforma.</p></div>
+      <div class="giro-chat-brand"><span class="giro-chat-mark">G</span><span><span class="messages-eyebrow">GIRO FÁCIL BR</span><h2>Mensagens</h2><p>Converse com compradores e vendedores</p></span></div>
       <button class="secondary messages-close" id="chatClose" type="button" aria-label="Fechar mensagens">Fechar</button>
     </div>
     <button id="assistantOpen" class="assistant-entry" type="button"><span class="assistant-entry-icon">✦</span><span class="assistant-entry-copy"><strong>Assistente Giro Fácil</strong><small>Ajuda com anúncios, compras e sua conta</small></span><span class="assistant-entry-arrow">›</span></button>
@@ -1268,7 +1268,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
           <button id="chatSend" type="button" aria-label="Enviar mensagem">Enviar</button>
           <button id="chatLikeButton" class="chat-like-button" type="button" aria-label="Enviar curtida" title="Enviar curtida">👍</button>
         </div>
-        <p class="chat-security-note">Negocie com segurança. Não compartilhe senhas, códigos ou dados bancários no chat.</p>
+        
       </section>
     </div>
   </section>
@@ -3620,6 +3620,77 @@ button:not(:disabled):active,.btn:active{transform:scale(.985)}
 #adminPanel .admin-screen-body>.panel h3{color:#10243b}
 @media(max-width:900px){#adminPanel .admin-home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:380px){#adminPanel .admin-home-grid{grid-template-columns:1fr}}
+
+/* Giro Fácil BR — chat premium alinhado ao conceito visual aprovado */
+.giro-chat-brand{display:flex;align-items:center;gap:14px}
+.giro-chat-mark{width:48px;height:48px;display:grid;place-items:center;flex:none;border:1px solid #d4ad62;border-radius:15px;background:linear-gradient(145deg,#18385d,#07172c);color:#e7c27f;font-size:25px;font-weight:900;box-shadow:0 8px 22px #07172c30}
+.messages-page{background:linear-gradient(180deg,#07172b 0%,#0a1d35 100%)!important;color:#f5f7fb}
+.messages-page #chatPanel{background:linear-gradient(145deg,#07182d,#0c2440)!important;border:1px solid #284666!important;border-radius:24px!important;box-shadow:0 20px 55px #020a1680!important;color:#f5f7fb}
+.messages-page .messages-heading h2{color:#fff!important;margin:3px 0}
+.messages-page .messages-heading p{color:#c0ccda!important}
+.messages-page .messages-eyebrow{color:#e7bd70!important;letter-spacing:2px}
+.messages-page .messages-close{background:#173454!important;border:1px solid #49617d!important;color:#fff!important}
+.messages-page .assistant-entry{background:linear-gradient(100deg,#112c4b,#17385c)!important;border:1px solid #345578!important;color:#fff!important}
+.messages-page .assistant-entry-icon{background:linear-gradient(145deg,#eacb8c,#bd8b3c)!important;color:#10223b!important}
+.messages-page .assistant-entry-copy small{color:#c5d1df!important}
+.messages-page .assistant-entry-arrow{color:#e9c47e!important}
+.messages-page .chat-list,.messages-page .chat-thread{background:linear-gradient(160deg,#0c2340,#091a30)!important;border:1px solid #294766!important;border-radius:20px!important;box-shadow:0 8px 25px #020a1638!important}
+.messages-page .chat-list-heading strong,.messages-page #chatThreadTitle{color:#fff!important;font-size:16px}
+.messages-page .chat-list-caption,.messages-page #chatThreadSubtitle{color:#aebed0!important}
+.messages-page .conversation-search{background:#152e4c!important;border:1px solid #385575!important;border-radius:28px!important;color:#e5c27e!important}
+.messages-page .conversation-search input{color:#fff!important}
+.messages-page .conversation-search input::placeholder{color:#b3c1d1!important}
+.messages-page .conversation-items>button{background:transparent!important;color:#fff!important;border-bottom:1px solid #29425f!important;padding:13px 10px!important;min-height:88px}
+.messages-page .conversation-items>button:hover{background:#173555!important}
+.messages-page .conversation-items>button.selected{background:linear-gradient(90deg,#173a5e,#102a48)!important;box-shadow:inset 3px 0 #e5bd70!important}
+.messages-page .conversation-avatar{border:1px solid #bd9a5c;border-radius:50%!important;background:#1b3a5c!important;color:#f1d59e!important}
+.messages-page .conversation-item-title{color:#fff!important;font-size:14px}
+.messages-page .conversation-items>button.selected .conversation-item-title{color:#f2d69e!important}
+.messages-page .conversation-preview,.messages-page .conversation-item-meta,.messages-page .conversation-time{color:#b7c6d6!important}
+.messages-page .conversation-unread{background:#e4b65e!important;color:#10223a!important}
+.messages-page .chat-thread-heading{border-bottom:1px solid #29435f!important;padding-bottom:15px}
+.messages-page .chat-peer-avatar{background:#1d4167!important;border:1px solid #d4ad62!important;color:#fff!important}
+.messages-page .chat-back-button,.messages-page .chat-info-button{background:#173454!important;border:1px solid #49617d!important;color:#f2d69e!important}
+.messages-page .chat-listing-context{background:linear-gradient(105deg,#102c4b,#0b1e35)!important;border:1px solid #bd9554!important;border-radius:17px!important;color:#fff!important}
+.messages-page .chat-listing-copy small{color:#e5c17c!important}
+.messages-page .chat-listing-copy strong{color:#fff!important}
+.messages-page .chat-listing-copy span{color:#b9c8d8!important}
+.messages-page .chat-listing-tag{color:#f1ce8d!important;border:1px solid #bd9554!important;border-radius:10px!important;padding:8px 12px}
+.messages-page .chat-listing-photo{border-radius:13px!important;overflow:hidden}
+.messages-page .chat-messages{background:radial-gradient(circle at 50% 0%,#102b49,#08192d 70%)!important;border:1px solid #203c5c!important;border-radius:17px!important}
+.messages-page .chat-bubble{background:#1c3552!important;color:#f4f7fb!important;border:1px solid #294867!important}
+.messages-page .chat-bubble.mine{background:linear-gradient(135deg,#075fd4,#0879f9)!important;color:#fff!important;border:0!important}
+.messages-page .chat-read-receipt{color:#d3e4f7!important}
+.messages-page .chat-compose{gap:9px!important;border-top:1px solid #29435f!important;padding-top:13px!important}
+.messages-page .chat-compose textarea{background:#152e4b!important;border:1px solid #3b5877!important;color:#fff!important;border-radius:25px!important;min-height:50px!important}
+.messages-page .chat-compose textarea::placeholder{color:#b6c4d3!important}
+.messages-page .chat-compose button{width:48px;min-width:48px;min-height:48px;border-radius:50%!important;background:#173454!important;border:1px solid #49617d!important;color:#f0d59c!important;font-size:19px!important}
+.messages-page #chatSend{background:linear-gradient(145deg,#147cf4,#075bd0)!important;border:0!important;color:#fff!important;font-size:0!important}
+.messages-page #chatSend:after{content:"➤";font-size:22px}
+.messages-page .chat-like-button{background:#e4b65e!important;color:#10223a!important;border:0!important}
+.messages-page .chat-emoji-tray{background:#102945!important;border:1px solid #45617f!important;border-radius:15px!important}
+.messages-page .chat-emoji-tray button{background:#1c3a5b!important;color:#fff!important}
+.messages-page .chat-empty-state,.messages-page .chat-empty-state strong,.messages-page .chat-empty-state p{color:#d5e0ed!important}
+.messages-page .chat-empty-state span{background:#173454!important;color:#e7c27f!important}
+@media(max-width:700px){
+ .messages-page{padding:0 0 92px!important;min-height:calc(100dvh - 70px)!important}
+ .messages-page #chatPanel{padding:14px 12px!important;border-radius:0!important;border-left:0!important;border-right:0!important;min-height:calc(100dvh - 82px)!important}
+ .messages-page .messages-heading{padding:8px 2px 14px!important}
+ .messages-page .giro-chat-mark{width:43px;height:43px;border-radius:14px}
+ .messages-page .messages-heading h2{font-size:25px!important}
+ .messages-page .messages-heading p{font-size:12px!important}
+ .messages-page .messages-close{min-width:72px!important;min-height:40px!important}
+ .messages-page:not(.conversation-open) .chat-list{max-height:none!important;min-height:calc(100dvh - 300px)!important;padding:13px!important}
+ .messages-page .chat-thread{border-radius:0!important}
+ .messages-page.conversation-open #chatPanel{padding:8px 9px 10px!important;min-height:calc(100dvh - 75px)!important}
+ .messages-page.conversation-open .chat-thread{height:calc(100dvh - 170px)!important;min-height:calc(100dvh - 170px)!important;padding:10px!important}
+ .messages-page.conversation-open .chat-messages{margin:10px 0!important;padding:12px 9px!important}
+ .messages-page .chat-bubble{font-size:14px!important;max-width:88%!important}
+ .messages-page .chat-compose{padding-bottom:4px!important;gap:6px!important}
+ .messages-page .chat-compose button{width:42px;min-width:42px;min-height:42px}
+ .messages-page .chat-compose textarea{min-height:44px!important;padding:11px 13px!important}
+}
+
 </style>
 <script id="admin-separated-screens-script">
 (()=> {

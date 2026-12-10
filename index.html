@@ -892,7 +892,33 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
 #adminPanel .admin-listing-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:260px}
 #adminPanel .admin-listing-actions button{min-height:42px;padding:10px 13px;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:620px){#adminPanel .admin-listing-card{grid-template-columns:minmax(0,1fr);gap:12px;padding:13px}#adminPanel .admin-listing-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}#adminPanel .admin-listing-actions button{width:100%;min-width:0;font-size:13px}#adminPanel .admin-listing-price{font-size:17px}}
-  </style>
+  
+    /* Chat imersivo mobile-first — identidade Giro Fácil BR */
+    .chat-thread-heading{display:flex;align-items:center;gap:11px;padding:4px 2px 14px;border-bottom:1px solid #e8edf4}
+    .chat-peer-avatar{width:44px;height:44px;flex:0 0 44px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#173c72,#071b43);color:#fff;font-size:18px;font-weight:900}
+    .chat-thread-heading-copy{flex:1;min-width:0}.chat-thread-heading-copy strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chat-thread-heading-copy small{display:block;color:#64748b;margin-top:4px}
+    .chat-info-button,.chat-tool-button,.chat-like-button{width:42px;height:42px;min-width:42px;padding:0;border-radius:50%;display:grid;place-items:center;background:#edf3fb;color:#12315b;font-size:20px}
+    .chat-listing-context{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:10px;border:1px solid #e4eaf2;border-radius:14px;background:#f8fafd;cursor:pointer}
+    .chat-listing-photo{width:58px;height:52px;flex:0 0 58px;border-radius:9px;background:#e3eaf4;display:grid;place-items:center;color:#62748d;font-size:23px;overflow:hidden}
+    .chat-listing-photo img{width:100%;height:100%;object-fit:cover}
+    .chat-listing-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}.chat-listing-copy small{font-size:9px;letter-spacing:1px;font-weight:900;color:#e87912}.chat-listing-copy strong{font-size:13px;color:#152746;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chat-listing-copy span{font-size:11px;color:#64748b}
+    .chat-listing-tag{font-size:10px;font-weight:800;color:#15335e;white-space:nowrap}
+    .chat-emoji-tray{display:flex;gap:7px;flex-wrap:wrap;padding:8px 2px}.chat-emoji-tray[hidden]{display:none}.chat-emoji-tray button{padding:6px 8px;background:#f0f4fa;border-radius:18px;font-size:19px}
+    .chat-compose{gap:7px;align-items:center}.chat-compose textarea{min-height:44px;max-height:120px;resize:none;padding:12px 14px}.chat-compose button{min-height:42px}
+    .chat-compose .chat-tool-button{background:#eef3fb;color:#1c5b9d;font-size:20px;padding:0}.chat-compose .chat-like-button{background:transparent;color:#1769c2;font-size:24px;padding:0}
+    .chat-thread{background:#fff}
+    @media(max-width:700px){
+      #messagesMain.conversation-open .chat-shell{display:block}
+      #messagesMain.conversation-open .chat-list{display:none}
+      #messagesMain:not(.conversation-open) .chat-thread{display:none}
+      #messagesMain.conversation-open .chat-thread{display:flex;position:relative;min-height:calc(100dvh - 190px);height:calc(100dvh - 190px);padding:12px;border-radius:0;border:0;box-shadow:none}
+      #messagesMain.conversation-open .chat-messages{flex:1;min-height:160px;height:auto;max-height:none}
+      #messagesMain.conversation-open .chat-compose{position:sticky;bottom:0;background:#fff;padding:10px 0 calc(4px + env(safe-area-inset-bottom));}
+      #messagesMain.conversation-open .chat-back-button{display:grid}
+      .chat-listing-tag{display:none}
+    }
+    @media(min-width:701px){.chat-back-button{display:none}}
+</style>
 </head>
 <body>
 <header class="app-header">
@@ -1222,11 +1248,27 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
       <section class="chat-thread" aria-label="Conversa selecionada">
         <div class="chat-thread-heading">
           <button id="chatBackToList" class="chat-back-button" type="button" aria-label="Voltar para conversas">‹</button>
+          <span id="chatPeerAvatar" class="chat-peer-avatar" aria-hidden="true">G</span>
           <div class="chat-thread-heading-copy"><strong id="chatThreadTitle">Selecione uma conversa</strong><small id="chatThreadSubtitle">Suas mensagens aparecem aqui</small></div>
+          <button id="chatInfoButton" class="chat-info-button" type="button" aria-label="Informações da conversa" title="Informações">ⓘ</button>
+        </div>
+        <div id="chatListingContext" class="chat-listing-context">
+          <span class="chat-listing-photo" id="chatListingPhoto">▧</span>
+          <span class="chat-listing-copy"><small>ANÚNCIO DO MARKETPLACE</small><strong id="chatListingTitle">Anúncio relacionado</strong><span id="chatListingSubtitle">Negocie com segurança pelo Giro Fácil BR</span></span>
+          <span class="chat-listing-tag">Ver anúncio</span>
         </div>
         <div id="chatMessages" class="chat-messages"><div class="chat-empty-state"><span>✉</span><strong>Suas conversas em um só lugar</strong><p>Escolha uma conversa para continuar o atendimento.</p></div></div>
-        <div class="chat-compose"><textarea id="chatMessageInput" rows="1" maxlength="4000" placeholder="Escreva sua mensagem..." aria-label="Mensagem"></textarea><button id="chatSend" type="button" aria-label="Enviar mensagem">Enviar</button></div>
-        <p class="chat-security-note">Mantenha seus pagamentos e negociações pelos canais seguros da plataforma.</p>
+        <div id="chatEmojiTray" class="chat-emoji-tray" hidden aria-label="Emojis rápidos">
+          <button type="button" data-chat-emoji="😀">😀</button><button type="button" data-chat-emoji="😍">😍</button><button type="button" data-chat-emoji="👍">👍</button><button type="button" data-chat-emoji="🙏">🙏</button><button type="button" data-chat-emoji="🚗">🚗</button><button type="button" data-chat-emoji="❤️">❤️</button>
+        </div>
+        <div class="chat-compose">
+          <button id="chatEmojiButton" class="chat-tool-button" type="button" aria-label="Inserir emoji" title="Emojis">☺</button>
+          <button id="chatVoiceButton" class="chat-tool-button" type="button" aria-label="Ditar mensagem por voz" title="Ditar mensagem">🎙</button>
+          <textarea id="chatMessageInput" rows="1" maxlength="4000" placeholder="Mensagem..." aria-label="Mensagem"></textarea>
+          <button id="chatSend" type="button" aria-label="Enviar mensagem">Enviar</button>
+          <button id="chatLikeButton" class="chat-like-button" type="button" aria-label="Enviar curtida" title="Enviar curtida">👍</button>
+        </div>
+        <p class="chat-security-note">Negocie com segurança. Não compartilhe senhas, códigos ou dados bancários no chat.</p>
       </section>
     </div>
   </section>
@@ -2475,8 +2517,16 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
     const chosen=data.find(x=>x.id===(selectId||activeConversationId))||data[0];
     activeConversationId=chosen.id;activeConversationTitle=chosen.anuncios?.titulo||"Conversa";
     $("chatMessageInput").disabled=false;$("chatSend").disabled=false;
-    $("chatThreadTitle").textContent=activeConversationTitle;
-    $("chatThreadSubtitle").textContent=chosen.comprador_id===currentUser.id?"Você está negociando com o vendedor":"Você está atendendo o comprador";
+    $("chatThreadTitle").textContent=peerNameById.get(chosen.comprador_id===currentUser.id?chosen.vendedor_id:chosen.comprador_id)|| (chosen.comprador_id===currentUser.id?"Vendedor":"Comprador");
+    $("chatThreadSubtitle").textContent=chosen.comprador_id===currentUser.id?"Negociação como comprador":"Negociação como vendedor";
+    const peerInitial=($("chatThreadTitle").textContent.trim().charAt(0)||"G").toLocaleUpperCase("pt-BR");
+    $("chatPeerAvatar").textContent=peerInitial;
+    $("chatListingTitle").textContent=activeConversationTitle;
+    $("chatListingSubtitle").textContent="Conversa vinculada ao anúncio · Giro Fácil BR";
+    const listingPhoto=Array.isArray(chosen.anuncios?.fotos)?chosen.anuncios.fotos[0]:"";
+    const photoBox=$("chatListingPhoto");photoBox.innerHTML="";
+    if(listingPhoto){try{const url=new URL(listingPhoto,location.origin);if(["https:","http:"].includes(url.protocol)){const image=document.createElement("img");image.src=url.href;image.alt="Foto do anúncio";image.loading="lazy";photoBox.appendChild(image);}else photoBox.textContent="▧";}catch{photoBox.textContent="▧";}}else photoBox.textContent="▧";
+    $("chatListingContext").onclick=()=>{if(chosen.anuncio_id){const listing=document.querySelector('[data-listing-id="'+CSS.escape(chosen.anuncio_id)+'"]');if(listing)listing.scrollIntoView({behavior:"smooth",block:"center"});else status("chatStatus","O anúncio continua vinculado à conversa, mas não está nesta lista carregada.","");}};
     $("messagesMain").classList.toggle("conversation-open",Boolean(selectId));
     const mobile=window.matchMedia("(max-width:700px)").matches;
     const pageVisible=!$("messagesMain").classList.contains("hidden")&&!$("chatPanel").classList.contains("hidden");
@@ -2504,6 +2554,38 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
     $("chatSearch").value="";
     [...$("chatConversationList").children].forEach(item=>item.hidden=false);
     stopChatPresence();
+  };
+  $("chatEmojiButton").onclick=()=>{$("chatEmojiTray").hidden=!$("chatEmojiTray").hidden;};
+  $("chatEmojiTray").addEventListener("click",event=>{
+    const button=event.target.closest("[data-chat-emoji]");if(!button)return;
+    const input=$("chatMessageInput"),emoji=button.dataset.chatEmoji;
+    const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length;
+    input.value=input.value.slice(0,start)+emoji+input.value.slice(end);input.focus();
+    input.setSelectionRange(start+emoji.length,start+emoji.length);
+    $("chatEmojiTray").hidden=true;
+  });
+  $("chatLikeButton").onclick=async()=>{
+    if(!activeConversationId||$("chatSend").disabled)return;
+    $("chatMessageInput").value="👍";await sendChatMessage();
+  };
+  $("chatVoiceButton").onclick=()=>{
+    const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!Recognition){status("chatStatus","Seu navegador não oferece ditado por voz. Você pode digitar normalmente.","err");return;}
+    const recognition=new Recognition();recognition.lang="pt-BR";recognition.interimResults=false;recognition.maxAlternatives=1;
+    const button=$("chatVoiceButton");button.disabled=true;button.textContent="…";
+    recognition.onresult=event=>{
+      const spoken=event.results?.[0]?.[0]?.transcript||"";
+      const input=$("chatMessageInput");input.value=(input.value?input.value+" ":"")+spoken;input.focus();
+    };
+    recognition.onerror=()=>status("chatStatus","Não consegui reconhecer a fala. Confira a permissão do microfone e tente novamente.","err");
+    recognition.onend=()=>{button.disabled=false;button.textContent="🎙";};
+    try{recognition.start();}catch(error){button.disabled=false;button.textContent="🎙";status("chatStatus","Não foi possível iniciar o microfone.","err");}
+  };
+  $("chatInfoButton").onclick=()=>{
+    const title=$("chatThreadTitle").textContent||"Conversa";
+    const subtitle=$("chatThreadSubtitle").textContent||"";
+    const listing=$("chatListingTitle").textContent||"Anúncio";
+    alert("CONVERSA GIRO FÁCIL BR\\n"+title+"\\n"+subtitle+"\\nAnúncio: "+listing+"\\n\\nUse o chat para manter a negociação registrada na plataforma.");
   };
   async function loadMessages(){
     if(!activeConversationId)return;

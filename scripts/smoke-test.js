@@ -659,7 +659,8 @@ check("Ferramentas de escrita do CHEFE validam intenção exata e não aceitam c
   assistant.includes("const valueMatchesIntent") &&
   assistant.includes("const statusMentioned") &&
   assistant.includes("additionalProperties: false"));
-\nconst failed = checks.filter(item => !item.ok);
+
+const failed = checks.filter(item => !item.ok);
 for (const item of checks) console.log((item.ok ? "PASS " : "FAIL ") + item.name);
 console.log("\n" + checks.length + " verificações; " + failed.length + " falhas.");
 if (failed.length) {

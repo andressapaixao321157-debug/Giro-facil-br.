@@ -4142,5 +4142,58 @@ button:not(:disabled):active,.btn:active{transform:scale(.985)}
 .bottom-nav .nav-publish .nav-icon{background:#087c70!important;color:#fff!important}
 @media(max-width:420px){.bottom-nav button .nav-label{font-size:8px!important}.bottom-nav .nav-publish .nav-icon{width:40px;height:40px}}
 </style>
+
+<style id="giro-owner-panel-safe-area-fix">
+  /* Corrige o painel do proprietário em WebView Android com barras do sistema sobrepostas. */
+  @media (max-width: 760px) {
+    #adminPanel {
+      position: relative;
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      padding-top: max(34px, env(safe-area-inset-top));
+      padding-bottom: calc(176px + env(safe-area-inset-bottom));
+      scroll-margin-top: 34px;
+    }
+    #adminPanel .admin-home,
+    #adminPanel .admin-screens {
+      min-width: 0;
+      width: 100%;
+    }
+    #adminPanel .admin-console-head {
+      position: relative;
+      z-index: 1;
+      margin: 0 0 22px;
+      padding: 8px 4px 16px;
+      overflow-wrap: anywhere;
+    }
+    #adminPanel .admin-console-head h2 {
+      margin: 0 0 12px;
+      line-height: 1.2;
+      font-size: clamp(24px, 6vw, 32px);
+    }
+    #adminPanel .admin-home-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    #adminPanel .admin-home-card {
+      min-height: 142px;
+      height: auto;
+      padding: 18px 16px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .bottom-nav {
+      min-height: 76px;
+      padding-bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+    }
+  }
+  @media (max-width: 380px) {
+    #adminPanel .admin-home-grid { grid-template-columns: 1fr; }
+    #adminPanel .admin-home-card { min-height: 104px; }
+  }
+</style>
+
 </body>
 </html>

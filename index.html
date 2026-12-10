@@ -969,6 +969,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
   <div class="header-actions"><button class="icon-action" id="headerMessages" aria-label="Mensagens">✉</button><button class="icon-action" id="loginOpen" aria-label="Minha conta">♙</button><button class="icon-action" id="announceTop" aria-label="Anunciar">＋</button></div>
 </header>
 <main id="marketMain" class="market-main">
+<div id="ownerQuickBar" class="owner-quick-bar hidden"><button type="button" id="navOwner" aria-label="Abrir painel do proprietário"><span aria-hidden="true">▦</span><span>Painel do proprietário</span><span aria-hidden="true">→</span></button></div>
   <section class="premium-welcome" aria-label="Apresentação do Giro Fácil BR">
     <div class="premium-welcome-copy">
       <span class="premium-kicker"><i></i> MARKETPLACE NACIONAL</span>
@@ -1349,7 +1350,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
   <button type="button" id="navFavorites"><span class="nav-icon">♡</span>Favoritos</button>
   <button type="button" id="navMessages"><span class="nav-icon">✉</span><span class="nav-label">Mensagens</span><span id="navMessagesBadge" class="nav-unread-badge hidden" aria-label="Mensagens não lidas">0</span></button>
   <button type="button" id="navAccount"><span class="nav-icon">♙</span>Minha conta</button>
-  <button type="button" id="navOwner" class="hidden" aria-label="Painel do Proprietário"><span class="nav-icon">▦</span><span class="nav-label">Painel</span></button>
+  
 </nav>
 <footer>© <span id="yearNow"></span> Giro Fácil BR · Marketplace de produtos em todo o Brasil</footer>
 
@@ -1426,7 +1427,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
   async function updateAccount(){
     $("accountBar").classList.toggle("hidden",!currentUser);
     $("accountEmail").textContent=currentUser?`Conectado: ${currentUser.email}`:"";
-    $("adminOpen").classList.add("hidden");
+    $("adminOpen").classList.add("hidden");$("ownerQuickBar")?.classList.add("hidden");$("navOwner")?.classList.add("hidden");
     $("adminPanel").classList.add("hidden");
     $("partnerPanel").classList.add("hidden");
     $("myListingsPanel").classList.add("hidden");
@@ -1441,7 +1442,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
       setOwnerAssistantPresence(profile?.papel==="admin");
       if(profile?.papel==="admin"){
         $("adminOpen").classList.remove("hidden");
-        $("navOwner")?.classList.remove("hidden");
+        $("ownerQuickBar")?.classList.remove("hidden");$("navOwner")?.classList.remove("hidden");
         if(ADMIN_ENTRY_REQUESTED){
           $("adminPanel").classList.remove("hidden");
           $("adminPanel").scrollIntoView({behavior:"smooth",block:"start"});
@@ -4119,5 +4120,7 @@ button:not(:disabled):active,.btn:active{transform:scale(.985)}
 .panel{border-radius:18px}
 @media(max-width:420px){.bottom-nav{gap:1px;padding-left:4px;padding-right:4px}.bottom-nav button{font-size:9px;padding-left:0;padding-right:0}.bottom-nav button .nav-icon{font-size:19px}}
 </style>
+
+<style id="giro-owner-quick-access">#ownerQuickBar{display:flex;justify-content:flex-end;align-items:center;margin:8px 0 16px;padding:0 2px}#ownerQuickBar.hidden{display:none!important}#ownerQuickBar #navOwner{display:flex;align-items:center;justify-content:center;gap:10px;width:auto;min-height:48px;padding:0 18px;border:1px solid #d66b73;border-radius:14px;background:linear-gradient(135deg,#b4232f,#861d27);color:#fff;font-size:14px;font-weight:800;box-shadow:0 5px 16px #0002}#ownerQuickBar #navOwner span:first-child{font-size:20px}#ownerQuickBar #navOwner span:last-child{font-size:18px;opacity:.8}#accountBar #adminOpen{display:none!important}@media(max-width:600px){#ownerQuickBar{margin:5px 0 12px}#ownerQuickBar #navOwner{width:100%;min-height:50px;font-size:15px}}</style>
 </body>
 </html>

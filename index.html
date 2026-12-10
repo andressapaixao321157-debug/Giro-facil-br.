@@ -2604,10 +2604,20 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
     assistantLoadedFor=currentUser.id;
     return assistantThreadId;
   }
+  function renderAssistantMarkdown(value){
+    const escaped=String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+    return escaped.split(/\r?\n/).map(line=>{
+      const trimmed=line.trim();
+      if(!trimmed)return "<div class=\"assistant-md-gap\"></div>";
+      if(/^#{1,4}\s+/.test(trimmed))return "<strong>"+trimmed.replace(/^#{1,4}\s+/,"").replace(/\*\*(.*?)\*\*/g,"$1")+"</strong>";
+      const bullet=trimmed.replace(/^[-*]\s+/,"• ");
+      return bullet.replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>").replace(/\*(.*?)\*/g,"<em>$1</em>");
+    }).join("<br>");
+  }
   function addAssistantBubble(content, mine=false){
     const bubble=document.createElement("div");
     bubble.className="chat-bubble"+(mine?" mine":"");
-    bubble.textContent=content;
+    bubble.innerHTML=mine?String(content??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\n/g,"<br>"):renderAssistantMarkdown(content);
     $("assistantMessages").appendChild(bubble);
     $("assistantMessages").scrollTop=$("assistantMessages").scrollHeight;
     return bubble;
@@ -2655,7 +2665,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
         const localCommand=await executeOwnerVoiceCommand(message);
         if(localCommand?.handled){
           const localAnswer=String(localCommand.answer||"Comando concluído.");
-          replyBubble.textContent=localAnswer;
+          replyBubble.innerHTML=renderAssistantMarkdown(localAnswer);
           assistantHistory=[...assistantHistory,{role:"user",content:message},{role:"assistant",content:localAnswer}].slice(-12);
           const {error:saveLocalAnswerError}=await db.from("assistant_messages").insert({
             thread_id:threadId,user_id:currentUser.id,role:"assistant",content:localAnswer.slice(0,4000)
@@ -2681,7 +2691,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
       }
       let answer="";
       if((response.headers.get("content-type")||"").includes("text/event-stream")){
-        replyBubble.textContent="";
+        replyBubble.innerHTML="";
         status("assistantStatus","Respondendo...");
         if(!response.body)throw new Error("O navegador não recebeu o fluxo de resposta.");
         const reader=response.body.getReader();
@@ -2703,7 +2713,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
             try{event=JSON.parse(payload);}catch{continue;}
             if(event.type==="response.output_text.delta"&&typeof event.delta==="string"){
               answer+=event.delta;
-              replyBubble.textContent=answer;
+              replyBubble.innerHTML=renderAssistantMarkdown(answer);
               $("assistantMessages").scrollTop=$("assistantMessages").scrollHeight;
             }else if(event.type==="error"||event.type==="response.failed"){
               throw new Error(event.error?.message||event.response?.error?.message||"A geração da resposta foi interrompida.");
@@ -2716,7 +2726,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
         if(data?.error)throw new Error(data.error);
         if(typeof data?.answer!=="string"||!data.answer.trim())throw new Error("O assistente não retornou uma resposta.");
         answer=data.answer;
-        replyBubble.textContent=answer+(data.mode==="ajuda-basica"?"\n\n"+(data.notice||"Atendimento básico ativo; IA avançada ainda não configurada."):"");
+        replyBubble.innerHTML=renderAssistantMarkdown(answer+(data.mode==="ajuda-basica"?"\n\n"+(data.notice||"Atendimento básico ativo; IA avançada ainda não configurada."):""));
       }
       if(!answer.trim())throw new Error("O assistente não conseguiu concluir a resposta.");
       assistantHistory=[...assistantHistory,{role:"user",content:message},{role:"assistant",content:answer}].slice(-12);
@@ -2761,7 +2771,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
       if(typeof data?.answer!=="string"||!data.answer.trim())throw new Error("O agente não retornou uma resposta.");
       const connection=$("adminAgentConnectionStatus");
       if(connection){connection.textContent=data.mode==="ia"?"IA avançada conectada e respondendo pelo servidor seguro.":(data.notice||"IA avançada ainda não configurada. Os agentes estão no modo básico.");connection.style.borderColor=data.mode==="ia"?"#247b50":"#a66b29";connection.style.background=data.mode==="ia"?"#102b20":"#2b1c12";connection.style.color=data.mode==="ia"?"#a7f3c5":"#ffd08a";}
-      output.textContent=data.answer+(data.mode==="ajuda-basica"?"\n\nAviso: "+(data.notice||"Atendimento básico ativo; IA avançada ainda não configurada."):"");
+      output.innerHTML=renderAssistantMarkdown(data.answer+(data.mode==="ajuda-basica"?"\n\nAviso: "+(data.notice||"Atendimento básico ativo; IA avançada ainda não configurada."):""));
       adminAgentHistory=[...adminAgentHistory,{role:"user",content:message},{role:"assistant",content:data.answer}].slice(-8);
       input.value="";
     }catch(err){

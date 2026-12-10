@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10243b">
+  
   <title>Giro Fácil BR | Marketplace do Brasil</title>
   <meta name="description" content="Compre, venda e alugue veículos, imóveis, máquinas, embarcações, roupas e produtos em todo o Brasil.">
   <script src="./vendor/supabase.js?v=20261122-recovery2" onerror="window.__giroSupabaseLoadError=true"></script>
@@ -922,6 +922,49 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
 </head>
 <body>
 <header class="app-header">
+
+  <meta name="theme-color" content="#A61F2B">
+  <style id="giro-red-graphite-theme">
+    :root{--navy:#20242b;--navy2:#343941;--orange:#b4232f;--ink:#252a32;--muted:#68717d;--bg:#f6f6f7;--line:#e5e6e8;--giro-red:#b4232f;--giro-red-dark:#8f1d27;--giro-graphite:#252a32;--giro-soft:#fceef0}
+    body{background:#f6f6f7!important;color:#252a32}
+    .app-header,header{background:linear-gradient(112deg,#20242b 0%,#343941 72%,#252a32 100%)!important;color:#fff}
+    .app-header:after{background:linear-gradient(90deg,#b4232f,#e36b73,transparent)!important}
+    .brand span,.header-brand .brand span{color:#f07880!important}
+    button,.btn,#payBtn,#profileSave,#chatSend{background:#b4232f!important;color:#fff!important;border-color:#b4232f!important}
+    button:hover,.btn:hover{background:#941e29!important;border-color:#941e29!important}
+    button.secondary,.bottom-nav .nav-publish .nav-icon{background:#343941!important;color:#fff!important}
+    button.ghost{background:transparent!important;color:#fff!important;border-color:#777f89!important}
+    .hero,.promo-banner,.owner-dashboard{background:linear-gradient(120deg,#20242b 0%,#343941 68%,#8f1d27 100%)!important;border-color:#4b515a!important}
+    .promo-label,.promo-copy button{background:#b4232f!important;color:#fff!important}
+    .price,#listings .price,.publish-kicker,.owner-eyebrow{color:#b4232f!important}
+    .search-panel{border-color:#c64a54!important}
+    .search-panel .search-symbol{color:#a61f2b!important}
+    .categories .cat,.cat{color:#303640}
+    .categories .cat:hover,.chat-list button.selected{border-color:#c64a54!important}
+    .chat-list button.selected{background:#fceef0!important;box-shadow:inset 3px 0 #b4232f!important}
+    .bottom-nav button.active{color:#b4232f!important;background:#fceef0!important}
+    .bottom-nav .nav-publish .nav-icon{background:#b4232f!important;box-shadow:0 4px 12px #b4232f40!important}
+    .bottom-nav .nav-publish{color:#343941!important}
+    .owner-voice-card{background:radial-gradient(circle at 92% 0%,#6e3038 0%,transparent 38%),linear-gradient(145deg,#20242b,#343941)!important;border-color:#6b454a!important}
+    .owner-voice-orb{background:radial-gradient(circle,#f08a90,#a61f2b)!important;color:#fff!important;box-shadow:0 0 0 8px #b4232f20,0 0 34px #b4232f55!important}
+    .owner-tabs button.active,.owner-tabs button{border-color:#d9dadd}
+    .owner-tabs button.active{background:#343941!important;color:#fff!important;border-color:#343941!important}
+    #adminPanel{background:linear-gradient(180deg,#fff 0%,#faf8f8 100%)!important}
+    #adminPanel>h2,#adminPanel h3,.section-head h2{color:#292e36!important}
+    #adminPanel>h2:after{color:#b4232f!important}
+    #adminPanel #adminRefresh{background:#343941!important;color:#fff!important}
+    .status.err,.owner-status.rejeitado{background:#fce8ea!important;color:#8f1d27!important}
+    .status.ok{background:#eaf6ef!important;color:#17633e!important}
+    .chat-bubble.mine{background:#fce5e7!important;color:#44262a!important}
+    .assistant-entry{border-color:#efd0d3!important;background:linear-gradient(100deg,#fceef0,#fff8f8)!important;color:#343941!important}
+    .assistant-entry-icon{background:#b4232f!important;color:#fff!important}
+    .assistant-entry-arrow{color:#b4232f!important}
+    .messages-page .assistant-entry{background:linear-gradient(100deg,#292e36,#3b414a)!important;border-color:#555d68!important;color:#fff!important}
+    .messages-page .assistant-entry-icon{background:#b4232f!important;color:#fff!important}
+    input:focus,select:focus,textarea:focus,button:focus-visible{outline-color:#df7b83!important}
+    a{color:#a61f2b}
+    .sponsor-slot{border-color:#e6b9bd!important;background:linear-gradient(100deg,#fff5f5,#fff)!important}
+  </style>
   <div class="header-brand"><div class="brand">GIRO <span>FÁCIL</span> BR</div><div class="tag">MARKETPLACE NACIONAL · COMPRA, VENDA E SERVIÇOS</div></div>
   <div class="header-actions"><button class="icon-action" id="headerMessages" aria-label="Mensagens">✉</button><button class="icon-action" id="loginOpen" aria-label="Minha conta">♙</button><button class="icon-action" id="announceTop" aria-label="Anunciar">＋</button></div>
 </header>

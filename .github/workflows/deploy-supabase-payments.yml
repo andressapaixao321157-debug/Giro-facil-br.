@@ -37,9 +37,6 @@ jobs:
           test -n "$SUPABASE_PROJECT_REF" || { echo "::error::Cadastre SUPABASE_PROJECT_REF nas Actions secrets."; exit 1; }
           test -n "$ASAAS_API_KEY" || { echo "::error::Cadastre ASAAS_API_KEY nas Actions secrets."; exit 1; }
           test -n "$ASAAS_WEBHOOK_TOKEN" || { echo "::error::Cadastre ASAAS_WEBHOOK_TOKEN nas Actions secrets."; exit 1; }
-          if [[ -z "$SUPABASE_DB_URL" ]]; then
-            echo "::warning::SUPABASE_DB_URL ausente. As migrações serão ignoradas nesta execução; cadastre a URL do Supavisor Session (porta 5432) para habilitar futuras migrações."
-          fi
       - name: Deploy database and payment functions
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

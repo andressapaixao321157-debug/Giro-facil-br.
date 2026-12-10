@@ -1,0 +1,33 @@
+name: Validate Giro Fácil assistant
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/giro-assistant/**"
+      - "scripts/smoke-test.js"
+      - ".github/workflows/deploy-giro-assistant.yml"
+      - ".github/workflows/validate-giro-assistant.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+      - name: Run marketplace regression tests
+        run: npm test
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Giro assistant Edge Function
+        run: deno check supabase/functions/giro-assistant/index.ts

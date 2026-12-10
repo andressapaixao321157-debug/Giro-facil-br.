@@ -170,7 +170,7 @@ Deno.serve(async (req) => {
 
     if (body?.action === "owner_analytics") {
       // Reinicia a medição confiável: eventos anteriores a esta versão podem incluir testes e recarregamentos.
-      const measurementStartedAt = "2026-12-10T01:04:33.548Z";
+      const measurementStartedAt = "2026-12-10T01:05:30.726Z";
       const since = new Date(Math.max(Date.now() - 30 * 24 * 60 * 60 * 1000, Date.parse(measurementStartedAt))).toISOString();
       const [listingEvents, acquisitionEvents, profilesResult, adminProfilesResult, listingsResult, authUsersResult] = await Promise.all([
         admin.from("listing_events").select("event_type,listing_id,visitor_key,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(10000),

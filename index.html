@@ -1349,6 +1349,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
   <button type="button" id="navFavorites"><span class="nav-icon">♡</span>Favoritos</button>
   <button type="button" id="navMessages"><span class="nav-icon">✉</span><span class="nav-label">Mensagens</span><span id="navMessagesBadge" class="nav-unread-badge hidden" aria-label="Mensagens não lidas">0</span></button>
   <button type="button" id="navAccount"><span class="nav-icon">♙</span>Minha conta</button>
+  <button type="button" id="navOwner" class="hidden" aria-label="Painel do Proprietário"><span class="nav-icon">▦</span><span class="nav-label">Painel</span></button>
 </nav>
 <footer>© <span id="yearNow"></span> Giro Fácil BR · Marketplace de produtos em todo o Brasil</footer>
 
@@ -1440,6 +1441,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
       setOwnerAssistantPresence(profile?.papel==="admin");
       if(profile?.papel==="admin"){
         $("adminOpen").classList.remove("hidden");
+        $("navOwner")?.classList.remove("hidden");
         if(ADMIN_ENTRY_REQUESTED){
           $("adminPanel").classList.remove("hidden");
           $("adminPanel").scrollIntoView({behavior:"smooth",block:"start"});
@@ -1466,7 +1468,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
   $("loginOpen").onclick=openAuth;$("announceTop").onclick=openPublish;
   $("navHome").onclick=()=>{hideMessagesPage();favoritesOnly=false;loadListings();window.scrollTo({top:0,behavior:"smooth"});};
   $("navSearch").onclick=()=>{hideMessagesPage();$("searchText").focus();$("searchText").scrollIntoView({behavior:"smooth",block:"center"});};
-  $("navAnnounce").onclick=()=>{hideMessagesPage();openPublish();};$("navFavorites").onclick=()=>{hideMessagesPage();favoritesOnly=true;loadListings();$("listings").scrollIntoView({behavior:"smooth"});};$("navMessages").onclick=()=>openChat();$("headerMessages").onclick=()=>openChat();$("navAccount").onclick=()=>{hideMessagesPage();if(currentUser){$("accountBar").classList.remove("hidden");$("accountBar").scrollIntoView({behavior:"smooth"});}else openAuth();};
+  $("navAnnounce").onclick=()=>{hideMessagesPage();openPublish();};$("navFavorites").onclick=()=>{hideMessagesPage();favoritesOnly=true;loadListings();$("listings").scrollIntoView({behavior:"smooth"});};$("navMessages").onclick=()=>openChat();$("headerMessages").onclick=()=>openChat();$("navAccount").onclick=()=>{hideMessagesPage();if(currentUser){$("accountBar").classList.remove("hidden");$("accountBar").scrollIntoView({behavior:"smooth"});}else openAuth();};$("navOwner").onclick=()=>{hideMessagesPage();if(!currentUser){openAuth();return;}if(document.body.dataset.isAdmin!=="true")return; $("adminPanel").classList.remove("hidden");$("adminPanel").scrollIntoView({behavior:"smooth",block:"start"});loadAdminDashboard();greetOwnerOnEntry();};
   $("searchText").addEventListener("keydown",e=>{if(e.key==="Enter")loadListings();});
   $("partnerInfo").onclick=()=>openAcquisitionForm("loja");
   $("closeAuth").onclick=()=>$("authPanel").classList.add("hidden");
@@ -2464,7 +2466,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
     chatInboxRealtimeChannel=channel;
   }
   function setActiveBottomNav(activeId){
-    ["navHome","navSearch","navAnnounce","navFavorites","navMessages","navAccount"].forEach(id=>{
+    ["navHome","navSearch","navAnnounce","navFavorites","navMessages","navAccount","navOwner"].forEach(id=>{
       const item=$(id);if(item)item.classList.toggle("active",id===activeId);
     });
   }
@@ -2979,7 +2981,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
       schedule();
     });
   }
-  function openAcquisitionForm(leadType="loja"){const panel=$("acquisitionPanel");if(!panel)return;$("acqType").value=leadType;panel.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("acqName").focus({preventScroll:true}),350);}
+  function openAcquisitionForm(leadType="loja"){const panel=$("acquisitionPanel");if(!panel)return;panel.classList.add("acquisition-open");panel.hidden=false;$("acqType").value=leadType;panel.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("acqName").focus({preventScroll:true}),350);}
   $("merchantLeadTop").onclick=()=>openAcquisitionForm("loja");
   $("acqState").innerHTML='<option value="">Selecione a UF</option>';
   ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"].forEach(uf=>{const o=document.createElement("option");o.value=uf;o.textContent=uf;$("acqState").appendChild(o);});
@@ -4103,5 +4105,19 @@ button:not(:disabled):active,.btn:active{transform:scale(.985)}
 })();
 </script>
 
+
+<style id="giro-professional-navigation-settings">
+.bottom-nav{grid-template-columns:repeat(7,minmax(0,1fr))!important}
+.bottom-nav #navOwner{color:#b4232f;background:#fff5f5;border:1px solid #e7b8bd}
+#acquisitionPanel{display:none!important}#acquisitionPanel.acquisition-open{display:block!important}
+#adminPanel .admin-home-card,#adminPanel button{background:linear-gradient(135deg,#b4232f,#8f1d27)!important;color:#fff!important;border:1px solid #d66b73!important;box-shadow:0 7px 18px #160b0d35}
+#adminPanel button.secondary{background:#303640!important;border-color:#59616c!important}
+#adminPanel .admin-home-card strong,#adminPanel .admin-home-card small{color:#fff!important}
+#accountBar button{min-height:54px;border-radius:13px;background:#343a43;color:#f7f8fa;border:1px solid #59616c}
+#marketMain input,#marketMain select,#marketMain textarea,#authPanel input,#authPanel select,#authPanel textarea{border-radius:12px;min-height:48px;border:1px solid #c9cdd3;box-shadow:0 1px 2px #1018280a}
+#marketMain input:focus,#marketMain select:focus,#marketMain textarea:focus,#authPanel input:focus,#authPanel select:focus,#authPanel textarea:focus{border-color:#b4232f;box-shadow:0 0 0 3px #b4232f20;outline:0}
+.panel{border-radius:18px}
+@media(max-width:420px){.bottom-nav{gap:1px;padding-left:4px;padding-right:4px}.bottom-nav button{font-size:9px;padding-left:0;padding-right:0}.bottom-nav button .nav-icon{font-size:19px}}
+</style>
 </body>
 </html>

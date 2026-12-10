@@ -573,11 +573,20 @@ check("Erro de permissão do microfone apresenta orientação clara no Android",
 check("Assistente inicia microfone somente após toque do proprietário",
   html.includes('launcher.onclick=()=>{') &&
   html.includes("startOwnerVoiceConversation();") &&
+  html.includes('$("ownerVoiceStart").onclick=()=>{startOwnerVoiceConversation();}') &&
+  !html.includes('$("ownerVoiceStart").onclick=()=>{startOwnerFallbackVoice();}') &&
   !html.includes("ownerAutoVoiceStarted=true;"));
 check("Captação de áudio ativa cancelamento de eco, redução de ruído e ganho automático",
   html.includes("echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1"));
+check("Botão do APK inicia a conversa avançada em tempo real, não o fallback robótico do navegador",
+  html.includes('$("ownerVoiceStart").onclick=()=>{startOwnerVoiceConversation();}') &&
+  !html.includes('$("ownerVoiceStart").onclick=()=>{startOwnerFallbackVoice();}'));
+check("Voz avançada usa ritmo natural e velocidade moderada",
+  fs.readFileSync("supabase/functions/owner-voice-session/index.ts","utf8").includes('voice: "cedar", speed: 1.0') &&
+  fs.readFileSync("supabase/functions/owner-voice-session/index.ts","utf8").includes("entonação humana, ritmo moderado, pausas naturais"));
+
 check("Detecção de fala usa limiar mais sensível e pausa curta",
-  fs.readFileSync("supabase/functions/owner-voice-session/index.ts","utf8").includes('threshold: 0.42, prefix_padding_ms: 300, silence_duration_ms: 400') && fs.readFileSync("supabase/functions/owner-voice-session/index.ts","utf8").includes('voice: "cedar", speed: 1.4'));
+  fs.readFileSync("supabase/functions/owner-voice-session/index.ts","utf8").includes('threshold: 0.42, prefix_padding_ms: 300, silence_duration_ms: 400') && fs.readFileSync("supabase/functions/owner-voice-session/index.ts","utf8").includes('voice: "cedar", speed: 1.0'));
 
 
 check("Central Financeira Asaas tem endpoint dedicado e autenticação administrativa",

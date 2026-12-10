@@ -41,8 +41,8 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -n "${TOKIA_API_KEY:-}" ]]; then
-            supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" TOKIA_API_KEY="$TOKIA_API_KEY" TOKIA_ADMIN_MODEL="claude-sonnet-46" TOKIA_CUSTOMER_MODEL="gemini-flash" TOKIA_MAX_TOKENS="700"
-            echo "Chave Tokia sincronizada com o Supabase; modelos e limite de tokens configurados."
+            supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" TOKIA_API_KEY="$TOKIA_API_KEY" TOKIA_ADMIN_MODEL="tokia-free-test" TOKIA_CUSTOMER_MODEL="tokia-free-test" TOKIA_MAX_TOKENS="700"
+            echo "Chave Tokia sincronizada; modelo gratuito de teste configurado temporariamente para validar a integração sem consumir saldo."
           elif [[ -n "${OPENAI_API_KEY:-}" ]]; then
             if [[ -n "${OPENAI_MODEL:-}" ]]; then
               supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" OPENAI_API_KEY="$OPENAI_API_KEY" OPENAI_MODEL="$OPENAI_MODEL"

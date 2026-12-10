@@ -632,6 +632,28 @@ check("Importação em lote não exige nem grava WhatsApp; o contato permanece n
   !admin.includes('const whatsapp = String(item.whatsapp') &&
   !admin.includes('whatsapp: whatsapp || null'));
 
+
+check("Assistente avançado Tokia usa chave somente no servidor e modelos configuráveis",
+  assistant.includes('Deno.env.get("TOKIA_API_KEY")') &&
+  assistant.includes('https://api.usetokia.com/v1/chat/completions') &&
+  assistant.includes('claude-sonnet-46') &&
+  assistant.includes('gemini-flash'));
+check("Ferramentas do CHEFE usam lista fechada de ações administrativas",
+  assistant.includes('consultar_resumo_admin: "assistant_context"') &&
+  assistant.includes('atualizar_configuracao: "update_platform_setting"') &&
+  assistant.includes('atualizar_status_lead: "update_acquisition_lead"') &&
+  assistant.includes('tool_choice = "none"') &&
+  !assistant.includes('body: JSON.stringify({ action, ...args })'));
+check("Alterações administrativas exigem pedido explícito e UUID informado para leads",
+  assistant.includes("const explicitChange") &&
+  assistant.includes("const uuidMatch") &&
+  assistant.includes("support_chat_enabled") &&
+  assistant.includes("new_registrations_enabled"));
+check("Workflow sincroniza TOKIA_API_KEY sem expor o segredo e mantém fallback OpenAI",
+  assistantWorkflow.includes("secrets.TOKIA_API_KEY") &&
+  assistantWorkflow.includes('TOKIA_API_KEY="$TOKIA_API_KEY"') &&
+  assistantWorkflow.includes("OPENAI_API_KEY"));
+
 const failed = checks.filter(item => !item.ok);
 for (const item of checks) console.log((item.ok ? "PASS " : "FAIL ") + item.name);
 console.log("\n" + checks.length + " verificações; " + failed.length + " falhas.");

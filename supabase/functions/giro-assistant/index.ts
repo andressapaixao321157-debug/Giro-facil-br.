@@ -455,10 +455,15 @@ Deno.serve(async (req: Request) => {
                   const valueValid = key === "public_notice"
                     ? typeof args.value === "string" && args.value.length <= 500
                     : typeof args.value === "boolean";
-                  permitted = explicitChange && keyMentioned && valueValid;
+                  const enableIntent = /\b(ative|ativar|ligue|ligar|habilite|habilitar)\b/i.test(message);
+                  const disableIntent = /\b(desative|desativar|desligue|desligar|desabilite|desabilitar)\b/i.test(message);
+                  const valueMatchesIntent = key === "public_notice" || (args.value === true ? enableIntent : disableIntent);
+                  permitted = explicitChange && keyMentioned && valueValid && valueMatchesIntent;
                 } else if (toolName === "atualizar_status_lead") {
                   const uuidMatch = message.match(/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i);
-                  permitted = explicitChange && !!uuidMatch && uuidMatch[0].toLowerCase() === String(args.leadId || "").toLowerCase();
+                  const requestedStatus = String(args.status || "");
+                  const statusMentioned = requestedStatus && message.toLocaleLowerCase("pt-BR").includes(requestedStatus.toLocaleLowerCase("pt-BR"));
+                  permitted = explicitChange && !!uuidMatch && uuidMatch[0].toLowerCase() === String(args.leadId || "").toLowerCase() && !!statusMentioned;
                 }
                 if (!permitted) {
                   toolResult = { error: "Alteração não executada: falta pedido explícito e/ou identificação exata nesta mensagem." };

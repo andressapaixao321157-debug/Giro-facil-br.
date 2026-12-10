@@ -169,54 +169,94 @@ Deno.serve(async (req) => {
 
 
     if (body?.action === "owner_analytics") {
-      const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-      const [listingEvents, acquisitionEvents] = await Promise.all([
+      // Reinicia a medição confiável: eventos anteriores a esta versão podem incluir testes e recarregamentos.
+      const measurementStartedAt = "2026-12-10T01:04:33.548Z";
+      const since = new Date(Math.max(Date.now() - 30 * 24 * 60 * 60 * 1000, Date.parse(measurementStartedAt))).toISOString();
+      const [listingEvents, acquisitionEvents, profilesResult, listingsResult, authUsersResult] = await Promise.all([
         admin.from("listing_events").select("event_type,listing_id,visitor_key,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(10000),
-        admin.from("acquisition_events").select("event_name,region_state,source,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(10000),
+        admin.from("acquisition_events").select("event_name,region_state,source,created_at,session_key,user_id").gte("created_at", since).order("created_at", { ascending: false }).limit(10000),
+        admin.from("perfis").select("id,papel,criado_em").neq("papel", "admin").limit(10000),
+        admin.from("anuncios").select("id,usuario_id,criado_em,created_at").limit(10000),
+        admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
       ]);
-      if (listingEvents.error || acquisitionEvents.error) {
-        return reply({ error: "Não foi possível carregar os indicadores de inteligência agora." }, 503);
+      if (listingEvents.error || acquisitionEvents.error || profilesResult.error || listingsResult.error || authUsersResult.error) {
+        return reply({ error: "Não foi possível carregar os indicadores reais agora." }, 503);
       }
-      const countBy = (rows: any[], key: string) => (rows || []).reduce((acc: Record<string, number>, row: any) => {
-        const value = String(row[key] ?? "não informado");
-        acc[value] = (acc[value] || 0) + 1;
+      const confirmedUserIds = new Set((authUsersResult.data?.users || [])
+        .filter((user: any) => !!(user.email_confirmed_at || user.phone_confirmed_at))
+        .map((user: any) => user.id));
+      const confirmedProfiles = (profilesResult.data || []).filter((profile: any) => confirmedUserIds.has(profile.id));
+      const adminIds = new Set((await admin.from("perfis").select("id").eq("papel", "admin")).data?.map((profile: any) => profile.id) || []);
+      const realAcquisitionEvents = (acquisitionEvents.data || []).filter((row: any) => !row.user_id || !adminIds.has(row.user_id));
+      const uniqueSessions = (rows: any[]) => new Set(rows.map((row: any) => row.session_key).filter(Boolean)).size;
+      const listingCounts = (listingEvents.data || []).reduce((acc: Record<string, number>, row: any) => {
+        acc[row.event_type] = (acc[row.event_type] || 0) + 1;
         return acc;
       }, {});
-      const listingCounts = countBy(listingEvents.data || [], "event_type");
-      const acquisitionByEvent = countBy(acquisitionEvents.data || [], "event_name");
-      const byDay = countBy((acquisitionEvents.data || []).map((row: any) => ({ day: String(row.created_at || "").slice(0, 10) })), "day");
-      const byState = countBy((acquisitionEvents.data || []).filter((row: any) => row.region_state).map((row: any) => ({ state: String(row.region_state).trim().toUpperCase() })), "state");
-      const bySource = countBy((acquisitionEvents.data || []).filter((row: any) => row.source).map((row: any) => ({ source: row.source })), "source");
+      const acquisitionByEvent = (realAcquisitionEvents || []).reduce((acc: Record<string, number>, row: any) => {
+        if (row.event_name === "page_view") acc.page_view = uniqueSessions(realAcquisitionEvents.filter((item: any) => item.event_name === "page_view"));
+        else acc[row.event_name] = (acc[row.event_name] || 0) + 1;
+        return acc;
+      }, {});
+      const dailySessions = new Map<string, Set<string>>();
+      const stateSessions = new Map<string, Set<string>>();
+      const sourceSessions = new Map<string, Set<string>>();
+      for (const row of realAcquisitionEvents) {
+        if (row.event_name !== "page_view" || !row.session_key) continue;
+        const day = String(row.created_at || "").slice(0, 10);
+        const state = String(row.region_state || "").trim().toUpperCase();
+        const source = String(row.source || "não informado");
+        if (!dailySessions.has(day)) dailySessions.set(day, new Set());
+        dailySessions.get(day)!.add(row.session_key);
+        if (state) {
+          if (!stateSessions.has(state)) stateSessions.set(state, new Set());
+          stateSessions.get(state)!.add(row.session_key);
+        }
+        if (!sourceSessions.has(source)) sourceSessions.set(source, new Set());
+        sourceSessions.get(source)!.add(row.session_key);
+      }
       const listingTotals = new Map<string, number>();
       for (const row of listingEvents.data || []) {
         if (row.listing_id) listingTotals.set(row.listing_id, (listingTotals.get(row.listing_id) || 0) + 1);
       }
       const topIds = [...listingTotals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
       const { data: topListings, error: topListingsError } = topIds.length
-        ? await admin.from("anuncios").select("id,titulo,categoria,cidade,estado,status").in("id", topIds.map(([id]) => id))
+        ? await admin.from("anuncios").select("id,titulo,categoria,cidade,estado,status,usuario_id").in("id", topIds.map(([id]) => id))
         : { data: [], error: null };
       if (topListingsError) return reply({ error: "Não foi possível carregar os anúncios em destaque nos indicadores." }, 503);
-      const listingDetails = new Map((topListings || []).map((row: any) => [row.id, row]));
+      const realOwnerIds = new Set(confirmedProfiles.map((profile: any) => profile.id));
+      const listingDetails = new Map((topListings || []).filter((row: any) => realOwnerIds.has(row.usuario_id)).map((row: any) => [row.id, row]));
+      const realListingIds = new Set((listingsResult.data || []).filter((row: any) => {
+        const ownerIsConfirmed = realOwnerIds.has(row.usuario_id);
+        const created = row.criado_em || row.created_at;
+        return ownerIsConfirmed && created && new Date(created).getTime() >= Date.parse(since);
+      }).map((row: any) => row.id));
+      const verifiedNewAccounts = confirmedProfiles.filter((profile: any) => profile.criado_em && new Date(profile.criado_em).getTime() >= Date.parse(since)).length;
+      const realTopIds = topIds.filter(([id]) => listingDetails.has(id));
+      const realListingCounts = (listingEvents.data || []).filter((row: any) => listingDetails.has(row.listing_id))
+        .reduce((acc: Record<string, number>, row: any) => { acc[row.event_type] = (acc[row.event_type] || 0) + 1; return acc; }, {});
       return reply({
         success: true,
         periodDays: 30,
         since,
+        measurement: "visitas únicas por sessão, após 3 segundos visíveis; contas somente com e-mail ou telefone confirmado; tráfego administrativo excluído",
         totals: {
-          listingViews: listingCounts.view || 0,
-          listingClicks: listingCounts.click || 0,
-          listingContacts: listingCounts.contact || 0,
-          listingEvents: (listingEvents.data || []).length,
-          pageViews: acquisitionByEvent.page_view || 0,
-          signups: acquisitionByEvent.signup || 0,
-          listingCreated: acquisitionByEvent.listing_created || 0,
-          acquisitionEvents: (acquisitionEvents.data || []).length,
+          listingViews: realListingCounts.view || 0,
+          listingClicks: realListingCounts.click || 0,
+          listingContacts: realListingCounts.contact || 0,
+          listingEvents: Object.values(realListingCounts).reduce((sum, value) => sum + value, 0),
+          pageViews: uniqueSessions(realAcquisitionEvents.filter((row: any) => row.event_name === "page_view")),
+          signups: verifiedNewAccounts,
+          verifiedAccounts: confirmedProfiles.length,
+          listingCreated: realListingIds.size,
+          acquisitionEvents: realAcquisitionEvents.length,
         },
-        listingEventsByType: listingCounts,
+        listingEventsByType: realListingCounts,
         acquisitionByEvent,
-        acquisitionByDay: Object.entries(byDay).sort((a, b) => a[0].localeCompare(b[0])).map(([day, total]) => ({ day, total })),
-        acquisitionByState: Object.entries(byState).sort((a, b) => b[1] - a[1]).map(([state, total]) => ({ state, total })),
-        acquisitionBySource: Object.entries(bySource).sort((a, b) => b[1] - a[1]).map(([source, total]) => ({ source, total })),
-        topListings: topIds.map(([id, events]) => ({ ...(listingDetails.get(id) || { id, titulo: "Anúncio indisponível" }), events })),
+        acquisitionByDay: [...dailySessions.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([day, sessions]) => ({ day, total: sessions.size })),
+        acquisitionByState: [...stateSessions.entries()].sort((a, b) => b[1].size - a[1].size).map(([state, sessions]) => ({ state, total: sessions.size })),
+        acquisitionBySource: [...sourceSessions.entries()].sort((a, b) => b[1].size - a[1].size).map(([source, sessions]) => ({ source, total: sessions.size })),
+        topListings: realTopIds.map(([id, events]) => ({ ...(listingDetails.get(id) || { id, titulo: "Anúncio indisponível" }), events })),
         checkedAt: new Date().toISOString(),
       });
     }

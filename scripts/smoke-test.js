@@ -669,6 +669,12 @@ check("Ferramentas de escrita do CHEFE validam intenção exata e não aceitam c
   assistant.includes("const statusMentioned") &&
   assistant.includes("additionalProperties: false"));
 
+
+check("Cadastro exige senha mínima de 8 caracteres no plano gratuito", html.includes('password.length<8') && html.includes('pelo menos 8 caracteres') && html.includes('placeholder="Mínimo de 8 caracteres"'));
+check("Senhas novas são verificadas pela API Pwned Passwords com k-anonymity", html.includes('api.pwnedpasswords.com/range/') && html.includes('crypto.subtle.digest("SHA-1",bytes)') && html.includes('hash.slice(0,5)'));
+check("Verificação de senha comprometida nunca envia a senha nem o hash completo", html.includes('const prefix=hash.slice(0,5),suffix=hash.slice(5)') && !html.includes('api.pwnedpasswords.com/range/"+hash'));
+check("Cadastro e redefinição verificam senhas comprometidas antes de salvar", html.includes('if(await isPasswordCompromised(password))throw new Error') && html.includes('db.auth.signUp') && html.includes('db.auth.updateUser({password})'));
+
 const failed = checks.filter(item => !item.ok);
 for (const item of checks) console.log((item.ok ? "PASS " : "FAIL ") + item.name);
 console.log("\n" + checks.length + " verificações; " + failed.length + " falhas.");

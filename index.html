@@ -1249,7 +1249,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
   <div class="messages-page-inner">
   <section id="chatPanel" class="panel hidden">
     <div class="messages-heading">
-      <div class="giro-chat-brand"><span class="giro-chat-mark">G</span><span><span class="messages-eyebrow">GIRO FÁCIL BR</span><h2>Mensagens</h2><p>Converse com compradores e vendedores</p></span></div>
+      <div class="giro-chat-brand"><span class="giro-chat-mark">G</span><span><span class="messages-eyebrow">GIRO FÁCIL BR · CENTRAL DE ATENDIMENTO</span><h2>Mensagens</h2><p>Converse com compradores e vendedores</p></span></div>
       <button class="secondary messages-close" id="chatClose" type="button" aria-label="Fechar mensagens">Fechar</button>
     </div>
     <button id="assistantOpen" class="assistant-entry" type="button"><span class="assistant-entry-icon">✦</span><span class="assistant-entry-copy"><strong>Assistente Giro Fácil</strong><small>Ajuda com anúncios, compras e sua conta</small></span><span class="assistant-entry-arrow">›</span></button>
@@ -2533,7 +2533,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
     activeConversationId=chosen.id;activeConversationTitle=chosen.anuncios?.titulo||"Conversa";
     $("chatMessageInput").disabled=false;$("chatSend").disabled=false;
     $("chatThreadTitle").textContent=peerNameById.get(chosen.comprador_id===currentUser.id?chosen.vendedor_id:chosen.comprador_id)|| (chosen.comprador_id===currentUser.id?"Vendedor":"Comprador");
-    $("chatThreadSubtitle").textContent=chosen.comprador_id===currentUser.id?"Negociação como comprador":"Negociação como vendedor";
+    $("chatThreadSubtitle").textContent=chosen.comprador_id===currentUser.id?"Você está conversando com o vendedor":"Você está atendendo o comprador";
     const peerInitial=($("chatThreadTitle").textContent.trim().charAt(0)||"G").toLocaleUpperCase("pt-BR");
     $("chatPeerAvatar").textContent=peerInitial;
     $("chatListingTitle").textContent=activeConversationTitle;

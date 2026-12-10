@@ -1344,12 +1344,12 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f6bd7d;outline-offset
   </div>
 </main>
 <nav class="bottom-nav" aria-label="Navegação principal">
-  <button type="button" class="active" id="navHome"><span class="nav-icon">⌂</span>Início</button>
-  <button type="button" id="navSearch"><span class="nav-icon">⌕</span>Buscar</button>
-  <button type="button" id="navAnnounce" class="nav-publish"><span class="nav-icon">＋</span>Anunciar</button>
-  <button type="button" id="navFavorites"><span class="nav-icon">♡</span>Favoritos</button>
+  <button type="button" class="active" id="navHome"><span class="nav-icon">⌂</span><span class="nav-label">Início</span></button>
+  <button type="button" id="navSearch"><span class="nav-icon">⌕</span><span class="nav-label">Buscar</span></button>
+  <button type="button" id="navAnnounce" class="nav-publish"><span class="nav-icon">＋</span><span class="nav-label">Anunciar</span></button>
+  <button type="button" id="navFavorites"><span class="nav-icon">♡</span><span class="nav-label">Favoritos</span></button>
   <button type="button" id="navMessages"><span class="nav-icon">✉</span><span class="nav-label">Mensagens</span><span id="navMessagesBadge" class="nav-unread-badge hidden" aria-label="Mensagens não lidas">0</span></button>
-  <button type="button" id="navAccount"><span class="nav-icon">♙</span>Minha conta</button>
+  <button type="button" id="navAccount"><span class="nav-icon">♙</span><span class="nav-label">Minha conta</span></button>
   
 </nav>
 <footer>© <span id="yearNow"></span> Giro Fácil BR · Marketplace de produtos em todo o Brasil</footer>
@@ -4122,5 +4122,25 @@ button:not(:disabled):active,.btn:active{transform:scale(.985)}
 </style>
 
 <style id="giro-owner-quick-access">#ownerQuickBar{display:flex;justify-content:flex-end;align-items:center;margin:8px 0 16px;padding:0 2px}#ownerQuickBar.hidden{display:none!important}#ownerQuickBar #navOwner{display:flex;align-items:center;justify-content:center;gap:10px;width:auto;min-height:48px;padding:0 18px;border:1px solid #d66b73;border-radius:14px;background:linear-gradient(135deg,#b4232f,#861d27);color:#fff;font-size:14px;font-weight:800;box-shadow:0 5px 16px #0002}#ownerQuickBar #navOwner span:first-child{font-size:20px}#ownerQuickBar #navOwner span:last-child{font-size:18px;opacity:.8}#accountBar #adminOpen{display:none!important}@media(max-width:600px){#ownerQuickBar{margin:5px 0 12px}#ownerQuickBar #navOwner{width:100%;min-height:50px;font-size:15px}}</style>
+
+<style id="giro-mobile-nav-fix">
+.bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:3px!important;padding-left:6px!important;padding-right:6px!important}
+.bottom-nav button{min-width:0!important;width:100%;overflow:hidden;white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px 1px!important;line-height:1.1!important}
+.bottom-nav button .nav-icon{display:block;line-height:1.15;font-size:21px!important}
+.bottom-nav button .nav-label{display:block;max-width:100%;font-size:clamp(8px,2.2vw,10px)!important;line-height:1.15!important;white-space:nowrap!important;letter-spacing:-.2px}
+.bottom-nav .nav-publish .nav-icon{width:44px;height:44px;font-size:28px!important;border-radius:50%;display:grid;place-items:center}
+.bottom-nav .nav-unread-badge{top:1px;right:calc(50% - 22px)}
+/* Unifica as peças que ainda estavam com a antiga paleta azul/dourada */
+.app-header,header{background:linear-gradient(112deg,#20252d,#303640)!important}
+.premium-welcome{background:linear-gradient(135deg,#252a32 0%,#171b22 100%)!important;border:1px solid #59616c!important}
+.premium-welcome h1 em{color:#e56a73!important}
+.premium-cta,.premium-welcome .button,.premium-welcome a{background:linear-gradient(135deg,#b4232f,#8f1d27)!important;border-color:#d66b73!important;color:#fff!important}
+.premium-kicker,.premium-art-caption{color:#e6a3a8!important}
+.bottom-nav{background:#080f22!important;border-top:1px solid #343d4b!important}
+.bottom-nav button{color:#c1cad6!important}
+.bottom-nav button.active{color:#fff!important;background:#253b52!important}
+.bottom-nav .nav-publish .nav-icon{background:#087c70!important;color:#fff!important}
+@media(max-width:420px){.bottom-nav button .nav-label{font-size:8px!important}.bottom-nav .nav-publish .nav-icon{width:40px;height:40px}}
+</style>
 </body>
 </html>

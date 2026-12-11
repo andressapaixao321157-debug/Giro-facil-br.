@@ -10,7 +10,8 @@
   "dependencies": {
     "@capacitor/core": "^7.6.10",
     "@supabase/supabase-js": "2.109.0",
-    "@capacitor-community/speech-recognition": "7.0.1"
+    "@capacitor-community/speech-recognition": "7.0.1",
+    "openai": "^4.52.5"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.6.10",
